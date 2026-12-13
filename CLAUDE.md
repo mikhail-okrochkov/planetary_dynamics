@@ -103,5 +103,5 @@ Move simulation code into `src/` once a second simulation needs it, not before.
 
 ## Workflow notes
 
-- No GitHub remote yet. Git is local-only for now.
+- Remote: `origin` = github.com/mikhail-okrochkov/astronomy (`main` tracks `origin/main`).
 - Prefer small, runnable simulations over a large framework.
