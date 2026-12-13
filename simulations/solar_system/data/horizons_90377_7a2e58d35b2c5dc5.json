@@ -1,0 +1,35 @@
+{
+ "params": {
+  "format": "json",
+  "OBJ_DATA": "NO",
+  "MAKE_EPHEM": "YES",
+  "EPHEM_TYPE": "VECTORS",
+  "CENTER": "500@10",
+  "REF_PLANE": "ECLIPTIC",
+  "REF_SYSTEM": "ICRF",
+  "OUT_UNITS": "AU-D",
+  "VEC_TABLE": "2",
+  "CSV_FORMAT": "YES",
+  "TIME_TYPE": "TDB",
+  "COMMAND": "'90377;'",
+  "TLIST": "'2451545.000000000'"
+ },
+ "target": "90377 Sedna (2003 VB12)",
+ "source": {
+  "version": "1.2",
+  "source": "NASA/JPL Horizons API"
+ },
+ "jd_tdb": [
+  2451545.0
+ ],
+ "state": [
+  [
+   61.95077806808445,
+   63.87632758113101,
+   -18.58921559765201,
+   -0.002267794159920438,
+   0.0009021230448037089,
+   0.0001246151421265307
+  ]
+ ]
+}

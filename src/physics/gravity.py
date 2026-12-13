@@ -29,7 +29,16 @@ from collections.abc import Iterator
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-__all__ = ["accelerations", "field_at", "potential_at", "potential_energy"]
+__all__ = [
+    "accelerations",
+    "field_at",
+    "gr_accelerations",
+    "gr_energy",
+    "j2_accelerations",
+    "j2_potential_energy",
+    "potential_at",
+    "potential_energy",
+]
 
 FloatArray = NDArray[np.float64]
 
@@ -139,6 +148,139 @@ def potential_energy(
     pos, mass = _validate_sources(pos, mass)
     phi = _potential(pos, pos, mass, G, softening, chunk_size, exclude_self=True)
     return float(0.5 * np.dot(mass, phi))
+
+
+def j2_accelerations(
+    pos: ArrayLike,
+    gm: ArrayLike,
+    host: int,
+    satellites: ArrayLike,
+    *,
+    j2: float,
+    radius: float,
+    pole: ArrayLike,
+) -> FloatArray:
+    """Extra accelerations from the oblateness (J2) of body ``host`` on ``satellites``.
+
+    A flattened planet pulls harder near its equator. To lowest order this is
+    the J2 term of its gravity field, with potential (per unit mass, at
+    satellite offset ``r`` from the host, ``z = r . pole``)::
+
+        U = +(gm_host / r) * J2 * (R / r)^2 * P2(z / r),   P2(x) = (3 x^2 - 1) / 2
+
+    (added to the point-mass -gm_host / r; negative near the equator, so the
+    pull there is stronger).
+
+    Returns an ``(N, D)`` array that is zero except for the satellites and the
+    host. The host gets the equal-and-opposite reaction, so total momentum is
+    conserved. ``radius`` is the reference radius J2 is quoted for;
+    ``pole`` is the host's spin axis (unit vector) in the same frame as ``pos``.
+    """
+    pos = np.asarray(pos, dtype=np.float64)
+    gm = np.asarray(gm, dtype=np.float64)
+    sats = np.atleast_1d(np.asarray(satellites, dtype=np.intp))
+    k = np.asarray(pole, dtype=np.float64)
+    k = k / np.linalg.norm(k)
+
+    r = pos[sats] - pos[host]  # (S, D)
+    r2 = np.einsum("sd,sd->s", r, r)
+    rn = np.sqrt(r2)
+    z = r @ k
+    coef = -1.5 * gm[host] * j2 * radius**2 / rn**5
+    a_sat = coef[:, None] * ((1.0 - 5.0 * z**2 / r2)[:, None] * r + 2.0 * z[:, None] * k)
+
+    out = np.zeros_like(pos)
+    out[sats] = a_sat
+    out[host] = -(gm[sats, None] * a_sat).sum(axis=0) / gm[host]
+    return out
+
+
+def gr_accelerations(
+    pos: ArrayLike,
+    vel: ArrayLike,
+    gm: ArrayLike,
+    host: int,
+    *,
+    c: float,
+) -> FloatArray:
+    """First post-Newtonian (general relativity) correction from body ``host``.
+
+    Each other body is treated as a test particle in the host's Schwarzschild
+    field, to first order in 1/c^2 (PPN beta = gamma = 1, harmonic coordinates)::
+
+        a_GR = gm_host / (c^2 r^3) * [ (4 gm_host / r - v^2) r + 4 (r . v) v ]
+
+    with ``r``, ``v`` the body's position and velocity relative to the host
+    (Anderson et al. 1975, ApJ 200, 221; also REBOUNDx's ``gr`` effect). This is
+    the term that makes a bound orbit's perihelion advance by
+    ``6 pi gm_host / (c^2 a (1 - e^2))`` per orbit: 43"/century for Mercury.
+
+    Relativistic terms between the other bodies (planet-planet), which are
+    hundreds of times smaller for the planets, are neglected. Massless bodies
+    (``gm = 0``) get the correction too. The host gets the GM-weighted
+    reaction, so total momentum is conserved.
+
+    Returns an ``(N, D)`` array; the acceleration depends on velocity, so pass
+    it to an integrator's velocity-dependent slot (``accel_v``).
+    """
+    pos = np.asarray(pos, dtype=np.float64)
+    vel = np.asarray(vel, dtype=np.float64)
+    gm = np.asarray(gm, dtype=np.float64)
+    mu = gm[host]
+
+    r = pos - pos[host]
+    v = vel - vel[host]
+    r2 = np.einsum("nd,nd->n", r, r)
+    r2[host] = 1.0  # placeholder; the host's own row is overwritten below
+    rn = np.sqrt(r2)
+    v2 = np.einsum("nd,nd->n", v, v)
+    rv = np.einsum("nd,nd->n", r, v)
+    coef = mu / (c**2 * rn**3)
+    out = coef[:, None] * ((4.0 * mu / rn - v2)[:, None] * r + 4.0 * rv[:, None] * v)
+    out[host] = 0.0
+    out[host] = -(gm[:, None] * out).sum(axis=0) / mu
+    return out
+
+
+def gr_energy(pos: ArrayLike, vel: ArrayLike, gm: ArrayLike, host: int, *, c: float) -> float:
+    """1PN energy correction that goes with :func:`gr_accelerations` (GM-weighted).
+
+    Adding it to the Newtonian energy gives a quantity that stays conserved
+    when the GR correction is on: for each body, as a test particle around the
+    host (relative ``r``, ``v``)::
+
+        gm_i * [ 3/8 v^4 + 3/2 (gm_host / r) v^2 + 1/2 (gm_host / r)^2 ] / c^2
+    """
+    pos = np.asarray(pos, dtype=np.float64)
+    vel = np.asarray(vel, dtype=np.float64)
+    gm = np.asarray(gm, dtype=np.float64)
+    others = np.arange(len(gm)) != host
+    r = np.linalg.norm(pos[others] - pos[host], axis=-1)
+    v2 = ((vel[others] - vel[host]) ** 2).sum(axis=-1)
+    u = gm[host] / r
+    return float(gm[others] @ (0.375 * v2**2 + 1.5 * u * v2 + 0.5 * u**2) / c**2)
+
+
+def j2_potential_energy(
+    pos: ArrayLike,
+    gm: ArrayLike,
+    host: int,
+    satellites: ArrayLike,
+    *,
+    j2: float,
+    radius: float,
+    pole: ArrayLike,
+) -> float:
+    """Potential energy of the J2 interaction (GM-weighted, like :func:`potential_energy`)."""
+    pos = np.asarray(pos, dtype=np.float64)
+    gm = np.asarray(gm, dtype=np.float64)
+    sats = np.atleast_1d(np.asarray(satellites, dtype=np.intp))
+    k = np.asarray(pole, dtype=np.float64)
+    k = k / np.linalg.norm(k)
+    r = pos[sats] - pos[host]
+    rn = np.linalg.norm(r, axis=1)
+    p2 = 0.5 * (3.0 * ((r @ k) / rn) ** 2 - 1.0)
+    return float((gm[sats] * gm[host] / rn * j2 * (radius / rn) ** 2 * p2).sum())
 
 
 # ---------------------------------------------------------------------------

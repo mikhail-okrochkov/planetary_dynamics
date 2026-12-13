@@ -1,0 +1,35 @@
+{
+ "params": {
+  "format": "json",
+  "OBJ_DATA": "NO",
+  "MAKE_EPHEM": "YES",
+  "EPHEM_TYPE": "VECTORS",
+  "CENTER": "500@10",
+  "REF_PLANE": "ECLIPTIC",
+  "REF_SYSTEM": "ICRF",
+  "OUT_UNITS": "AU-D",
+  "VEC_TABLE": "2",
+  "CSV_FORMAT": "YES",
+  "TIME_TYPE": "TDB",
+  "COMMAND": "'1;'",
+  "TLIST": "'2451545.000000000'"
+ },
+ "target": "1 Ceres (A801 AA)",
+ "source": {
+  "source": "NASA/JPL Horizons API",
+  "version": "1.2"
+ },
+ "jd_tdb": [
+  2451545.0
+ ],
+ "state": [
+  [
+   -2.379327705915647,
+   0.7954860388931395,
+   0.4630055715902157,
+   -0.003584228273182221,
+   -0.01058594861536097,
+   0.000333853619258054
+  ]
+ ]
+}

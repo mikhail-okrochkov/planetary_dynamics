@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Solar System · N-body</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='22' fill='%23ffd75e'/><ellipse cx='50' cy='50' rx='44' ry='16' fill='none' stroke='%237cc4ff' stroke-width='5'/></svg>" />
+  </head>
+  <body>
+    <div id="app"></div>
+
+    <header class="hud hud-title">
+      <h1>Solar System</h1>
+      <p class="subtitle">Live N-body gravity · planets, major moons, dwarf planets, asteroids · JPL initial conditions</p>
+      <div class="date" id="date">2000 Jan 01</div>
+      <div class="clock"><span id="time">12:00:00 UTC</span><span class="live" id="live" hidden>LIVE</span></div>
+      <div class="elapsed" id="elapsed"></div>
+    </header>
+
+    <aside class="hud info" id="info" hidden>
+      <button class="info-close" title="Close (Esc)">✕</button>
+      <div class="info-body"></div>
+    </aside>
+
+    <aside class="hud panel" id="panel">
+      <button class="panel-toggle" id="panel-toggle" title="Show/hide settings">⚙</button>
+      <div class="panel-body">
+        <section>
+          <h2>View</h2>
+          <div class="chips" id="views">
+            <button data-view="inner" class="active">Inner</button>
+            <button data-view="outer">Outer</button>
+            <button data-view="kuiper">Kuiper belt</button>
+            <button data-view="top">Top-down</button>
+            <button data-view="edge">Edge-on</button>
+          </div>
+          <label class="row">
+            <span>Follow</span>
+            <select id="focus"></select>
+          </label>
+        </section>
+
+        <section>
+          <h2>Display</h2>
+          <label class="slider">
+            <span>Planet size <output id="planet-size-out"></output></span>
+            <input id="planet-size" type="range" min="0.5" max="3" step="0.1" value="1" />
+          </label>
+          <label class="slider">
+            <span>Vertical exaggeration <output id="zscale-out"></output></span>
+            <input id="zscale" type="range" min="1" max="10" step="0.5" value="1" />
+          </label>
+          <label class="slider">
+            <span>Sun glow <output id="glow-out"></output></span>
+            <input id="glow" type="range" min="0" max="2.5" step="0.05" value="1.1" />
+          </label>
+          <div class="toggles">
+            <label><input type="checkbox" id="show-moon" checked /> Moons</label>
+            <label><input type="checkbox" id="show-dwarf" checked /> Dwarf planets</label>
+            <label><input type="checkbox" id="show-asteroid" checked /> Asteroids</label>
+            <label><input type="checkbox" id="show-comet" checked /> Comets</label>
+            <label><input type="checkbox" id="show-interstellar" checked /> Interstellar</label>
+            <label title="When zoomed out, moon distances are log-compressed so moons clear their planet's disk. True distances when zoomed in.">
+              <input type="checkbox" id="spread-moons" checked /> Spread moons (zoomed out)</label>
+          </div>
+          <div class="toggles">
+            <label><input type="checkbox" id="show-labels" checked /> Labels</label>
+            <label><input type="checkbox" id="show-orbits" checked /> Orbits</label>
+          </div>
+        </section>
+
+        <section class="stats">
+          <h2>Physics</h2>
+          <dl>
+            <dt>Energy drift</dt><dd id="stat-energy">–</dd>
+            <dt>Time step</dt><dd id="stat-dt">–</dd>
+            <dt>Steps / frame</dt><dd id="stat-steps">–</dd>
+            <dt>Moon steps / orbit</dt><dd id="stat-moon-steps">–</dd>
+          </dl>
+        </section>
+      </div>
+    </aside>
+
+    <div class="credits">
+      Textures: <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a>
+      (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)
+      · Ephemeris: <a href="https://ssd.jpl.nasa.gov/horizons/" target="_blank" rel="noopener">JPL Horizons</a>
+    </div>
+
+    <footer class="hud controls">
+      <div class="buttons">
+        <button id="today" class="text" title="Jump to the current UTC time and follow it live (T)">Today</button>
+        <button id="reset" title="Back to J2000 (Home)"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14l-10-7z"/></svg></button>
+        <button id="reverse" title="Reverse time (R)"></button>
+        <button id="play" class="primary" title="Play / pause (Space)"></button>
+      </div>
+      <div class="speed">
+        <div class="speed-label">
+          <span>Speed</span>
+          <output id="speed-out">1 s = 2 months</output>
+          <span class="limited" id="speed-limited" hidden>max speed</span>
+        </div>
+        <input id="speed" type="range" min="0" max="1000" step="1" />
+        <div class="chips small" id="speed-presets">
+          <button data-days="0.0000115740740740741">Real time</button>
+          <button data-days="1">1 day/s</button>
+          <button data-days="7">1 week/s</button>
+          <button data-days="30.4375">1 month/s</button>
+          <button data-days="365.25">1 year/s</button>
+          <button data-days="3652.5">10 years/s</button>
+        </div>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,414 @@
+{
+ "Mercury": {
+  "a_km": 57909226.54152438,
+  "e": 0.20563593,
+  "i_deg": 7.00497902,
+  "i_ref": "ecliptic",
+  "period_d": 87.969257,
+  "speed_kms": 47.362,
+  "obliquity_deg": 0.035166666666666666,
+  "epoch": "J2000",
+  "source": "JPL SSD, Standish J2000 mean elements; period, speed, obliquity: JPL Horizons"
+ },
+ "Venus": {
+  "a_km": 108209474.53737916,
+  "e": 0.00677672,
+  "i_deg": 3.39467605,
+  "i_ref": "ecliptic",
+  "period_d": 224.70079922,
+  "speed_kms": 35.021,
+  "obliquity_deg": 177.3,
+  "epoch": "J2000",
+  "source": "JPL SSD, Standish J2000 mean elements; period, speed, obliquity: JPL Horizons"
+ },
+ "Earth": {
+  "a_km": 149598261.1504425,
+  "e": 0.01671123,
+  "i_deg": -1.531e-05,
+  "i_ref": "ecliptic",
+  "period_d": 365.25636,
+  "speed_kms": 29.79,
+  "obliquity_deg": 23.4392911,
+  "epoch": "J2000",
+  "source": "JPL SSD, Standish J2000 mean elements; period, speed, obliquity: JPL Horizons"
+ },
+ "Mars": {
+  "a_km": 227943822.42757303,
+  "e": 0.0933941,
+  "i_deg": 1.84969142,
+  "i_ref": "ecliptic",
+  "period_d": 686.98,
+  "speed_kms": 24.13,
+  "obliquity_deg": 25.19,
+  "epoch": "J2000",
+  "source": "JPL SSD, Standish J2000 mean elements; period, speed, obliquity: JPL Horizons"
+ },
+ "Jupiter": {
+  "a_km": 778340816.6927108,
+  "e": 0.04838624,
+  "i_deg": 1.30439695,
+  "i_ref": "ecliptic",
+  "period_d": 4332.589,
+  "speed_kms": 13.0697,
+  "obliquity_deg": 3.13,
+  "epoch": "J2000",
+  "source": "JPL SSD, Standish J2000 mean elements; period, speed, obliquity: JPL Horizons"
+ },
+ "Saturn": {
+  "a_km": 1426666414.179921,
+  "e": 0.05386179,
+  "i_deg": 2.48599187,
+  "i_ref": "ecliptic",
+  "period_d": 10755.698,
+  "speed_kms": 9.68,
+  "obliquity_deg": 26.73,
+  "epoch": "J2000",
+  "source": "JPL SSD, Standish J2000 mean elements; period, speed, obliquity: JPL Horizons"
+ },
+ "Uranus": {
+  "a_km": 2870658170.655732,
+  "e": 0.04725744,
+  "i_deg": 0.77263783,
+  "i_ref": "ecliptic",
+  "period_d": 30685.4,
+  "speed_kms": 6.8,
+  "obliquity_deg": 97.77,
+  "epoch": "J2000",
+  "source": "JPL SSD, Standish J2000 mean elements; period, speed, obliquity: JPL Horizons"
+ },
+ "Neptune": {
+  "a_km": 4498396417.009467,
+  "e": 0.00859048,
+  "i_deg": 1.77004347,
+  "i_ref": "ecliptic",
+  "period_d": 60189.0,
+  "speed_kms": 5.43,
+  "obliquity_deg": 28.32,
+  "epoch": "J2000",
+  "source": "JPL SSD, Standish J2000 mean elements; period, speed, obliquity: JPL Horizons"
+ },
+ "Moon": {
+  "a_km": 384400.0,
+  "e": 0.0554,
+  "i_deg": 5.16,
+  "i_ref": "ecliptic",
+  "period_d": 27.32129950313962,
+  "epoch": "2000-01-01.5",
+  "source": "JPL planetary satellite mean elements (DE405/LE405); period: mean sidereal, measured from the JPL ephemeris"
+ },
+ "Phobos": {
+  "a_km": 9375.0,
+  "e": 0.015,
+  "i_deg": 1.1,
+  "i_ref": "laplace",
+  "period_d": 0.31891004769572573,
+  "epoch": "2000-01-01.5",
+  "source": "JPL planetary satellite mean elements (MAR099); period: mean sidereal, measured from the JPL ephemeris"
+ },
+ "Deimos": {
+  "a_km": 23457.0,
+  "e": 0.0,
+  "i_deg": 1.8,
+  "i_ref": "laplace",
+  "period_d": 1.2624415836967657,
+  "epoch": "2000-01-01.5",
+  "source": "JPL planetary satellite mean elements (MAR099); period: mean sidereal, measured from the JPL ephemeris"
+ },
+ "Io": {
+  "a_km": 421800.0,
+  "e": 0.004,
+  "i_deg": 0.0,
+  "i_ref": "laplace",
+  "period_d": 1.7691379425127851,
+  "epoch": "2000-01-01.5",
+  "source": "JPL planetary satellite mean elements (JUP365); period: mean sidereal, measured from the JPL ephemeris"
+ },
+ "Europa": {
+  "a_km": 671100.0,
+  "e": 0.009,
+  "i_deg": 0.5,
+  "i_ref": "laplace",
+  "period_d": 3.5511965454543812,
+  "epoch": "2000-01-01.5",
+  "source": "JPL planetary satellite mean elements (JUP365); period: mean sidereal, measured from the JPL ephemeris"
+ },
+ "Ganymede": {
+  "a_km": 1070400.0,
+  "e": 0.001,
+  "i_deg": 0.2,
+  "i_ref": "laplace",
+  "period_d": 7.154550999523712,
+  "epoch": "2000-01-01.5",
+  "source": "JPL planetary satellite mean elements (JUP365); period: mean sidereal, measured from the JPL ephemeris"
+ },
+ "Callisto": {
+  "a_km": 1882700.0,
+  "e": 0.007,
+  "i_deg": 0.3,
+  "i_ref": "laplace",
+  "period_d": 16.68899026084511,
+  "epoch": "2000-01-01.5",
+  "source": "JPL planetary satellite mean elements (JUP365); period: mean sidereal, measured from the JPL ephemeris"
+ },
+ "Titan": {
+  "a_km": 1221900.0,
+  "e": 0.029,
+  "i_deg": 0.3,
+  "i_ref": "laplace",
+  "period_d": 15.945431076438084,
+  "epoch": "2000-01-01.5",
+  "source": "JPL planetary satellite mean elements (SAT441); period: mean sidereal, measured from the JPL ephemeris"
+ },
+ "Rhea": {
+  "a_km": 527200.0,
+  "e": 0.001,
+  "i_deg": 0.3,
+  "i_ref": "laplace",
+  "period_d": 4.51750270379722,
+  "epoch": "2000-01-01.5",
+  "source": "JPL planetary satellite mean elements (SAT441); period: mean sidereal, measured from the JPL ephemeris"
+ },
+ "Iapetus": {
+  "a_km": 3561700.0,
+  "e": 0.028,
+  "i_deg": 7.6,
+  "i_ref": "laplace",
+  "period_d": 79.33123763384866,
+  "epoch": "2000-01-01.5",
+  "source": "JPL planetary satellite mean elements (SAT441); period: mean sidereal, measured from the JPL ephemeris"
+ },
+ "Dione": {
+  "a_km": 377700.0,
+  "e": 0.002,
+  "i_deg": 0.0,
+  "i_ref": "laplace",
+  "period_d": 2.7369144843109594,
+  "epoch": "2000-01-01.5",
+  "source": "JPL planetary satellite mean elements (SAT441); period: mean sidereal, measured from the JPL ephemeris"
+ },
+ "Titania": {
+  "a_km": 436298.0,
+  "e": 0.002,
+  "i_deg": 0.1,
+  "i_ref": "equator",
+  "period_d": 8.705868624128804,
+  "epoch": "2000-01-01.5",
+  "source": "JPL planetary satellite mean elements (URA182); period: mean sidereal, measured from the JPL ephemeris"
+ },
+ "Oberon": {
+  "a_km": 583511.0,
+  "e": 0.002,
+  "i_deg": 0.1,
+  "i_ref": "equator",
+  "period_d": 13.463233621870295,
+  "epoch": "2000-01-01.5",
+  "source": "JPL planetary satellite mean elements (URA182); period: mean sidereal, measured from the JPL ephemeris"
+ },
+ "Umbriel": {
+  "a_km": 265986.0,
+  "e": 0.004,
+  "i_deg": 0.1,
+  "i_ref": "equator",
+  "period_d": 4.14417507076007,
+  "epoch": "2000-01-01.5",
+  "source": "JPL planetary satellite mean elements (URA182); period: mean sidereal, measured from the JPL ephemeris"
+ },
+ "Ariel": {
+  "a_km": 190929.0,
+  "e": 0.001,
+  "i_deg": 0.0,
+  "i_ref": "equator",
+  "period_d": 2.52038206323004,
+  "epoch": "2000-01-01.5",
+  "source": "JPL planetary satellite mean elements (URA182); period: mean sidereal, measured from the JPL ephemeris"
+ },
+ "Triton": {
+  "a_km": 354800.0,
+  "e": 0.0,
+  "i_deg": 157.3,
+  "i_ref": "equator",
+  "period_d": 5.876843329085499,
+  "epoch": "2000-01-01.5",
+  "source": "JPL planetary satellite mean elements (NEP098); period: mean sidereal, measured from the JPL ephemeris"
+ },
+ "Proteus": {
+  "a_km": 117700.0,
+  "e": 0.001,
+  "i_deg": 0.6,
+  "i_ref": "equator",
+  "period_d": 1.1223147458668508,
+  "epoch": "2000-01-01.5",
+  "source": "JPL planetary satellite mean elements (NEP098); period: mean sidereal, measured from the JPL ephemeris"
+ },
+ "Nereid": {
+  "a_km": 5513900.0,
+  "e": 0.751,
+  "i_deg": 5.1,
+  "i_ref": "ecliptic",
+  "period_d": 360.12719528821077,
+  "epoch": "2020-01-01.0",
+  "source": "JPL planetary satellite mean elements (NEP105); period: mean sidereal, measured from the JPL ephemeris"
+ },
+ "Pluto": {
+  "a_km": 5907489617.812936,
+  "e": 0.2490209752511699,
+  "i_deg": 17.14064028084027,
+  "i_ref": "ecliptic",
+  "period_d": 90578.17846877078,
+  "epoch": "JD 2461000.5 (osculating, barycentric)",
+  "source": "JPL Horizons barycentric elements (134340 Pluto (1930 BM))"
+ },
+ "Ceres": {
+  "a_km": 413720779.52595985,
+  "e": 0.07969229514816586,
+  "i_deg": 10.58802780183462,
+  "i_ref": "ecliptic",
+  "period_d": 1679.853119758983,
+  "epoch": "JD 2461200.5 (osculating)",
+  "source": "JPL Small-Body Database (1 Ceres (A801 AA))"
+ },
+ "Eris": {
+  "a_km": 10147987944.37453,
+  "e": 0.4384309887783237,
+  "i_deg": 43.99296490747049,
+  "i_ref": "ecliptic",
+  "period_d": 203933.71997750478,
+  "epoch": "JD 2461000.5 (osculating, barycentric)",
+  "source": "JPL Horizons barycentric elements (136199 Eris (2003 UB313))"
+ },
+ "Haumea": {
+  "a_km": 6448027455.753029,
+  "e": 0.1950257529999959,
+  "i_deg": 28.20482504164518,
+  "i_ref": "ecliptic",
+  "period_d": 103290.27755722028,
+  "epoch": "JD 2461000.5 (osculating, barycentric)",
+  "source": "JPL Horizons barycentric elements (136108 Haumea (2003 EL61))"
+ },
+ "Makemake": {
+  "a_km": 6806498723.432889,
+  "e": 0.1603880380334966,
+  "i_deg": 29.00207929360138,
+  "i_ref": "ecliptic",
+  "period_d": 112022.37565509717,
+  "epoch": "JD 2461000.5 (osculating, barycentric)",
+  "source": "JPL Horizons barycentric elements (136472 Makemake (2005 FY9))"
+ },
+ "Gonggong": {
+  "a_km": 10032966366.8485,
+  "e": 0.5034110348103478,
+  "i_deg": 30.80270873486027,
+  "i_ref": "ecliptic",
+  "period_d": 200476.3570563198,
+  "epoch": "JD 2461000.5 (osculating, barycentric)",
+  "source": "JPL Horizons barycentric elements (225088 Gonggong (2007 OR10))"
+ },
+ "Sedna": {
+  "a_km": 75762893522.3174,
+  "e": 0.8495558212603526,
+  "i_deg": 11.92852414045267,
+  "i_ref": "ecliptic",
+  "period_d": 4160101.784893808,
+  "epoch": "JD 2461000.5 (osculating, barycentric)",
+  "source": "JPL Horizons barycentric elements (90377 Sedna (2003 VB12))"
+ },
+ "Vesta": {
+  "a_km": 353255320.3265392,
+  "e": 0.09020374382834395,
+  "i_deg": 7.143925545058711,
+  "i_ref": "ecliptic",
+  "period_d": 1325.389042911101,
+  "epoch": "JD 2461200.5 (osculating)",
+  "source": "JPL Small-Body Database (4 Vesta (A807 FA))"
+ },
+ "Pallas": {
+  "a_km": 414320130.7843597,
+  "e": 0.2307000995648547,
+  "i_deg": 34.93279321851542,
+  "i_ref": "ecliptic",
+  "period_d": 1683.504809564834,
+  "epoch": "JD 2461200.5 (osculating)",
+  "source": "JPL Small-Body Database (2 Pallas (A802 FA))"
+ },
+ "Hygiea": {
+  "a_km": 471379006.1119591,
+  "e": 0.1067092741240963,
+  "i_deg": 3.829529946447122,
+  "i_ref": "ecliptic",
+  "period_d": 2042.987283349627,
+  "epoch": "JD 2461200.5 (osculating)",
+  "source": "JPL Small-Body Database (10 Hygiea (A849 GA))"
+ },
+ "Eros": {
+  "a_km": 218150154.98897487,
+  "e": 0.2228779627700761,
+  "i_deg": 10.82854410314273,
+  "i_ref": "ecliptic",
+  "period_d": 643.1963890927677,
+  "epoch": "JD 2461200.5 (osculating)",
+  "source": "JPL Small-Body Database (433 Eros (A898 PA))"
+ },
+ "Bennu": {
+  "a_km": 168505699.04945242,
+  "e": 0.2037450762416414,
+  "i_deg": 6.03494377024794,
+  "i_ref": "ecliptic",
+  "period_d": 436.6487281120201,
+  "epoch": "JD 2455562.5 (osculating)",
+  "source": "JPL Small-Body Database (101955 Bennu (1999 RQ36))"
+ },
+ "Apophis": {
+  "a_km": 137982975.4368576,
+  "e": 0.1911492279663492,
+  "i_deg": 3.340996879880978,
+  "i_ref": "ecliptic",
+  "period_d": 323.5553366891694,
+  "epoch": "JD 2461200.5 (osculating)",
+  "source": "JPL Small-Body Database (99942 Apophis (2004 MN4))"
+ },
+ "Halley": {
+  "a_km": 2672576135.098953,
+  "e": 0.9673026906395257,
+  "i_deg": 162.2458278003998,
+  "i_ref": "ecliptic",
+  "period_d": 27562.22390569373,
+  "epoch": "JD 2461000.5 (osculating, barycentric)",
+  "source": "JPL Horizons barycentric elements (1P/Halley)"
+ },
+ "1I/ʻOumuamua": {
+  "a_km": -190340103.90701643,
+  "e": 1.201133796102373,
+  "i_deg": 122.7417062847286,
+  "i_ref": "ecliptic",
+  "period_d": null,
+  "q_km": 38283827.64933832,
+  "v_inf_kms": 26.405273249115783,
+  "perihelion_jd_tdb": 2458006.0073213754,
+  "epoch": "JD 2458080.5 (osculating)",
+  "source": "JPL Small-Body Database ('Oumuamua (A/2017 U1))"
+ },
+ "2I/Borisov": {
+  "a_km": -127381428.29453178,
+  "e": 3.356475782676596,
+  "i_deg": 44.05264247909138,
+  "i_ref": "ecliptic",
+  "period_d": null,
+  "q_km": 300171250.93881947,
+  "v_inf_kms": 32.27771331706174,
+  "perihelion_jd_tdb": 2458826.052845906,
+  "epoch": "JD 2458853.5 (osculating)",
+  "source": "JPL Small-Body Database (C/2019 Q4 (Borisov))"
+ },
+ "3I/ATLAS": {
+  "a_km": -39476412.95965383,
+  "e": 6.123467394525528,
+  "i_deg": 175.2403121571192,
+  "i_ref": "ecliptic",
+  "period_d": null,
+  "q_km": 202256114.65161142,
+  "v_inf_kms": 57.98117008458147,
+  "perihelion_jd_tdb": 2460977.941795881,
+  "epoch": "JD 2461340.5 (osculating)",
+  "source": "JPL Small-Body Database (C/2025 N1 (ATLAS))"
+ }
+}

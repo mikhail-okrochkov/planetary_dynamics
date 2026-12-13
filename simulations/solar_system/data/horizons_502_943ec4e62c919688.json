@@ -1,0 +1,35 @@
+{
+ "params": {
+  "format": "json",
+  "OBJ_DATA": "NO",
+  "MAKE_EPHEM": "YES",
+  "EPHEM_TYPE": "VECTORS",
+  "CENTER": "500@10",
+  "REF_PLANE": "ECLIPTIC",
+  "REF_SYSTEM": "ICRF",
+  "OUT_UNITS": "AU-D",
+  "VEC_TABLE": "2",
+  "CSV_FORMAT": "YES",
+  "TIME_TYPE": "TDB",
+  "COMMAND": "'502'",
+  "TLIST": "'2451545.000000000'"
+ },
+ "target": "Europa (502)",
+ "source": {
+  "version": "1.2",
+  "source": "NASA/JPL Horizons API"
+ },
+ "jd_tdb": [
+  2451545.0
+ ],
+ "state": [
+  [
+   3.99742574800777,
+   2.936195982163546,
+   -0.1019052991816859,
+   -0.0002584906741096614,
+   -0.0003074192517562955,
+   -4.991320102303358e-05
+  ]
+ ]
+}

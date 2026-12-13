@@ -1,0 +1,35 @@
+{
+ "params": {
+  "format": "json",
+  "OBJ_DATA": "NO",
+  "MAKE_EPHEM": "YES",
+  "EPHEM_TYPE": "VECTORS",
+  "CENTER": "500@10",
+  "REF_PLANE": "ECLIPTIC",
+  "REF_SYSTEM": "ICRF",
+  "OUT_UNITS": "AU-D",
+  "VEC_TABLE": "2",
+  "CSV_FORMAT": "YES",
+  "TIME_TYPE": "TDB",
+  "COMMAND": "'503'",
+  "TLIST": "'2451545.000000000'"
+ },
+ "target": "Ganymede (503)",
+ "source": {
+  "source": "NASA/JPL Horizons API",
+  "version": "1.2"
+ },
+ "jd_tdb": [
+  2451545.0
+ ],
+ "state": [
+  [
+   3.995687082745385,
+   2.933994241161636,
+   -0.1020162876578687,
+   -0.0005326284628775821,
+   0.001627923259712117,
+   -5.74547315155656e-05
+  ]
+ ]
+}

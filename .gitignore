@@ -28,3 +28,7 @@ Thumbs.db
 
 # Env
 .env
+
+# Web
+node_modules/
+web/dist/

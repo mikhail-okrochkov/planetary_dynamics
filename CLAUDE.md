@@ -22,6 +22,9 @@ articles, explainers).
   coordinates, ephemerides). Add `numba` or `jax` only when performance
   actually needs it, and `rebound` for serious N-body work rather than
   writing a new integrator.
+- Web: Node 22 via nvm, Vite + TypeScript + Three.js in `web/`
+  (`npm run dev`, `npm test`, `npm run build`). Physics in the browser must stay
+  a faithful port of `src/physics` and be tested against Python output.
 - Tests: `pytest` (`uv run pytest`). Lint/format: `ruff`
   (`uv run ruff check . && uv run ruff format .`).
 
@@ -30,17 +33,32 @@ articles, explainers).
 ```
 src/physics/         shared physics library (installed package `physics`)
   gravity.py         Newtonian gravity by direct summation: accelerations,
-                     field_at (test particles), potential_at, potential_energy
+                     field_at (test particles), potential_at, potential_energy,
+                     j2_accelerations (planetary oblateness),
+                     gr_accelerations (1PN general relativity from the Sun)
   units.py           UnitSystem + SI / SOLAR (AU, M☉, yr) / GALACTIC (kpc, M☉, Myr)
   integrators.py     fixed-step symplectic integrators: leapfrog, yoshida4
+                     (optional velocity-dependent term, e.g. GR), and
+                     integrate_multirate (multiple time steps for moon systems)
   kepler.py          orbital elements <-> state, exact two-body propagation
 simulations/<name>/  one directory per simulation
-  solar_system/      Sun + 8 planets from JPL Horizons; N-body vs Sun-only comparison
+  solar_system/      Sun + planets + Moon from JPL Horizons; Sun-only vs N-body vs
+                     N-body + GR, all compared with JPL
+    catalog.py       44 bodies (planets, moons, dwarf planets, asteroids, comets,
+                     interstellar objects) + sources
+    full_system.py   full model (multirate + J2) validated against JPL
+    reference_data.py published orbital elements for info cards (cached JSON)
+    interstellar.py  1I/2I/3I gravity-only model vs JPL (non-gravitational forces)
+    missing_physics.py  N-body + GR / separate Moon / asteroids vs JPL
     horizons.py      cached JPL Horizons vector client (move to src/ when reused)
     data/            cached Horizons responses (committed for reproducibility)
   README.md          question, assumptions, how to run, results summary
   run.py             entry point that generates the outputs
   outputs/           generated figures/animations (gitignored unless published)
+    export_web.py    exports initial state + test reference for the web viewer
+web/                 Vite + TypeScript + Three.js front end (see web/README.md)
+  src/physics/       TS port of the N-body integrator (multirate + J2 + GR), tested
+                     against Python
 posts/<slug>/        drafts of write-ups, linking to simulation outputs
 IDEAS.md             backlog of candidate simulations
 tests/               tests for src/ and physics sanity checks

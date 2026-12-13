@@ -12,6 +12,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -56,7 +59,8 @@ def fetch_vectors(
         params.update(START_TIME=f"'{start}'", STOP_TIME=f"'{stop}'", STEP_SIZE=f"'{step}'")
 
     key = hashlib.sha256(json.dumps(params, sort_keys=True).encode()).hexdigest()[:16]
-    cache_file = Path(cache_dir) / f"horizons_{command}_{key}.json"
+    safe = re.sub(r"[^A-Za-z0-9]+", "_", command).strip("_")  # e.g. "DES=1P;CAP;" -> "DES_1P_CAP"
+    cache_file = Path(cache_dir) / f"horizons_{safe}_{key}.json"
     if cache_file.exists():
         cached = json.loads(cache_file.read_text())
     else:
@@ -66,10 +70,17 @@ def fetch_vectors(
     return np.array(cached["jd_tdb"]), np.array(cached["state"])
 
 
-def _query(params: dict[str, str]) -> dict:
+def _query(params: dict[str, str], attempts: int = 4) -> dict:
     url = API_URL + "?" + urllib.parse.urlencode(params)
-    with urllib.request.urlopen(url, timeout=60) as resp:
-        payload = json.load(resp)
+    for attempt in range(attempts):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as resp:
+                payload = json.load(resp)
+            break
+        except (urllib.error.URLError, TimeoutError):
+            if attempt == attempts - 1:
+                raise
+            time.sleep(2 * 2**attempt)  # back off: 2, 4, 8 s
     if "error" in payload:
         raise RuntimeError(f"Horizons error: {payload['error']}")
     result = payload["result"]

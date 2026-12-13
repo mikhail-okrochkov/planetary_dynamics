@@ -1,31 +1,39 @@
 """Solar system simulation started from real JPL ephemerides.
 
-Two models are run and compared against the real JPL ephemeris:
+Three models of increasing completeness are run from the same JPL starting
+states and compared with the JPL ephemeris:
 
-- ``nbody`` (default): the Sun and eight planets all attract each other.
-- ``kepler``: each planet feels only the Sun, so every orbit is a fixed Kepler
-  ellipse. The gap between the two shows how much the planets pull on each other.
+- **Sun-only**: each planet feels only the Sun, so every orbit is a fixed
+  Kepler ellipse.
+- **N-body**: the Sun, the planets and the Moon all attract each other
+  (Newtonian gravity).
+- **N-body + GR**: as N-body, plus general relativity (the Sun's first
+  post-Newtonian correction on every body).
 
 Usage:
-    uv run simulations/solar_system/run.py                    # N-body, J2000, 25 years
+    uv run simulations/solar_system/run.py                    # J2000, 25 years (~3 min)
     uv run simulations/solar_system/run.py --epoch 2026-10-31 --years 50
-    uv run simulations/solar_system/run.py --model kepler     # Sun-only as primary
     uv run simulations/solar_system/run.py --animate          # also write a GIF
 
 Model and units
 ---------------
 - Ecliptic and equinox of J2000; lengths in AU, time in days (TDB). Results are
   reported heliocentric (relative to the Sun), like the JPL reference.
-- ``nbody``: 9 bodies integrated in the barycentric frame (initial states
-  shifted so the total momentum is zero), Newtonian gravity between all pairs.
-- ``kepler``: heliocentric; planet i feels a = -mu_i r / |r|^3 with
+- Sun-only: heliocentric; planet i feels a = -mu_i r / |r|^3 with
   mu_i = GM_sun + GM_i, the exact relative motion of an isolated Sun-planet pair.
+- N-body: integrated in the barycentric frame (initial states shifted so the
+  total momentum is zero), Newtonian gravity between all pairs. Planets other
+  than Earth are planetary-system barycenters (planet + moons). Earth and Moon
+  are separate bodies: the Sun pulls slightly harder on whichever is nearer,
+  so their barycenter does not move exactly like a point mass. Results for
+  "Earth" are for the Earth-Moon barycenter, like JPL's body 3.
+- GR: ``physics.gravity.gr_accelerations``. The force depends on velocity, so
+  it enters the integrator's implicit kick; the 1PN energy term is added to the
+  energy check.
 - "Mass" arguments to physics.gravity are GM values, so G = 1.
-- Bodies are planetary-system barycenters (planet + moons). For Earth that is
-  the Earth-Moon barycenter, which follows a smooth orbit; Earth itself
-  wobbles around it monthly.
 - Integrator: 4th-order symplectic (Yoshida) with a fixed step. Its error is
-  estimated by rerunning at 2*dt: error(dt) ~ |x(dt) - x(2 dt)| / 15.
+  estimated by rerunning the N-body + GR model at 2*dt:
+  error(dt) ~ |x(dt) - x(2 dt)| / 15.
 """
 
 from __future__ import annotations
@@ -40,12 +48,20 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from astropy import constants as const
 from astropy import units as u
 from astropy.time import Time
+from catalog import BY_NAME
 from horizons import fetch_vectors
 from matplotlib.animation import FuncAnimation, PillowWriter
 
-from physics.gravity import accelerations, field_at, potential_energy
+from physics.gravity import (
+    accelerations,
+    field_at,
+    gr_accelerations,
+    gr_energy,
+    potential_energy,
+)
 from physics.integrators import integrate
 from physics.kepler import OrbitalElements, elements_to_state, state_to_elements
 
@@ -56,6 +72,7 @@ OUT_DIR = HERE / "outputs"
 GM_UNIT = u.km**3 / u.s**2
 SIM_GM_UNIT = u.AU**3 / u.day**2
 AU_KM = (1 * u.AU).to_value(u.km)
+C_LIGHT = const.c.to_value(u.AU / u.day)
 
 # GM values (km^3/s^2) from the JPL DE440 ephemeris: Park et al. 2021, AJ 161, 105.
 GM_SUN = (132712440041.279419 * GM_UNIT).to_value(SIM_GM_UNIT)
@@ -90,6 +107,30 @@ BODIES = [
     Body("Neptune", "8", 6836527.100580, "#5a7cf2", 30.06992276, 0.00859048, 1.77004347),
 ]
 INNER = 4  # the first four bodies are the inner planets
+EARTH = 2  # index of the Earth-Moon barycenter in BODIES
+
+PHYSICS = {
+    "gr": "general relativity",
+    "moon": "separate Moon",
+    "asteroids": "4 largest asteroids",
+}
+ASTEROIDS = ("Ceres", "Vesta", "Pallas", "Hygiea")  # GMs and sources in catalog.py
+
+
+class Scenario(NamedTuple):
+    key: str
+    label: str
+    model: str  # "kepler" or "nbody"
+    physics: tuple[str, ...]  # extras for nbody_setup
+    style: dict  # line style in the error figure
+
+
+SCENARIOS = (
+    Scenario("sun", "Sun-only", "kepler", (), {"ls": ":", "lw": 1.0, "alpha": 0.55}),
+    Scenario("nbody", "N-body", "nbody", ("moon",), {"ls": "--", "lw": 1.0, "alpha": 0.8}),
+    Scenario("gr", "N-body + GR", "nbody", ("gr", "moon"), {"ls": "-", "lw": 1.6, "alpha": 1.0}),
+)
+BEST = SCENARIOS[-1]
 
 
 # ---------------------------------------------------------------------------
@@ -101,6 +142,50 @@ def initial_state(epoch_jd: float) -> tuple[np.ndarray, np.ndarray]:
     states = [fetch_vectors(b.horizons_id, DATA_DIR, tlist=[epoch_jd])[1][0] for b in BODIES]
     states = np.array(states)
     return states[:, :3], states[:, 3:]
+
+
+class Setup(NamedTuple):
+    """Initial state for the N-body model: the Sun, the 8 planets, then extra bodies.
+
+    With a separate Moon, the Earth slot (``1 + EARTH``) holds Earth's center
+    and the Moon is at index ``moon``.
+    """
+
+    gm: np.ndarray
+    pos: np.ndarray
+    vel: np.ndarray
+    gr: bool = False
+    moon: int | None = None
+
+
+def nbody_setup(r0, v0, epoch_jd: float | None = None, physics=()) -> Setup:
+    """Heliocentric planet states plus any ``physics`` extras (see ``PHYSICS``)."""
+    unknown = set(physics) - set(PHYSICS)
+    if unknown:
+        raise ValueError(f"unknown physics {sorted(unknown)}; choose from {list(PHYSICS)}")
+    gm = [GM_SUN, *(b.gm for b in BODIES)]
+    pos, vel = [np.zeros(3), *r0], [np.zeros(3), *v0]
+
+    def body(name: str):
+        state = fetch_vectors(BY_NAME[name].horizons, DATA_DIR, tlist=[epoch_jd])[1][0]
+        return (BY_NAME[name].gm * GM_UNIT).to_value(SIM_GM_UNIT), state[:3], state[3:]
+
+    extras = (["Moon"] if "moon" in physics else []) + (
+        list(ASTEROIDS) if "asteroids" in physics else []
+    )
+    if "moon" in physics:
+        gm[1 + EARTH], pos[1 + EARTH], vel[1 + EARTH] = body("Earth")
+    for name in extras:
+        g, x, v = body(name)
+        gm.append(g)
+        pos.append(x)
+        vel.append(v)
+    moon = 1 + len(BODIES) if "moon" in physics else None
+    return Setup(np.array(gm), np.array(pos), np.array(vel), "gr" in physics, moon)
+
+
+def nbody_label(physics) -> str:
+    return " + ".join(["N-body", *(PHYSICS[p] for p in PHYSICS if p in physics)])
 
 
 def reference_positions(epoch_jd: float, days: float, step_days: int):
@@ -126,8 +211,6 @@ def reference_positions(epoch_jd: float, days: float, step_days: int):
 # ---------------------------------------------------------------------------
 
 
-MODELS = ("nbody", "kepler")
-MODEL_LABELS = {"nbody": "N-body", "kepler": "Sun-only"}
 # Error ratio between steps 2*dt and dt for a 4th-order method is 2**4 = 16.
 RICHARDSON_FACTOR = 2**4 - 1
 
@@ -141,8 +224,14 @@ class Run(NamedTuple):
     energy_drift: float  # max |E/E0 - 1| over the run (worst planet for kepler)
 
 
-def simulate(model: str, r0, v0, *, dt: float, n_steps: int, save_every: int) -> Run:
-    """Integrate from heliocentric planet states ``r0``, ``v0`` (each (n_planets, 3))."""
+def simulate(
+    model: str, r0, v0, *, dt: float, n_steps: int, save_every: int, setup: Setup | None = None
+) -> Run:
+    """Integrate from heliocentric planet states ``r0``, ``v0`` (each (n_planets, 3)).
+
+    For the N-body model, ``setup`` (from :func:`nbody_setup`) can add extra
+    physics; by default it is the plain Sun + 8 planets.
+    """
     gm = np.array([b.gm for b in BODIES])
 
     if model == "kepler":
@@ -159,23 +248,44 @@ def simulate(model: str, r0, v0, *, dt: float, n_steps: int, save_every: int) ->
         return Run(traj.t, traj.pos, traj.vel, drift)
 
     if model == "nbody":
-        masses = np.concatenate([[GM_SUN], gm])
-        pos = np.vstack([np.zeros(3), r0])  # Sun first, at the heliocentric origin
-        vel = np.vstack([np.zeros(3), v0])
-        pos -= masses @ pos / masses.sum()  # move to the barycentric frame
-        vel -= masses @ vel / masses.sum()
+        setup = setup or nbody_setup(r0, v0)
+        masses = setup.gm
+        pos = setup.pos - masses @ setup.pos / masses.sum()  # move to the barycentric frame
+        vel = setup.vel - masses @ setup.vel / masses.sum()
 
         def accel(x):
             return accelerations(x, masses, G=1.0)
 
-        traj = integrate(pos, vel, accel, dt=dt, n_steps=n_steps, save_every=save_every)
+        def accel_gr(x, v):
+            return gr_accelerations(x, v, masses, 0, c=C_LIGHT)
+
+        traj = integrate(
+            pos,
+            vel,
+            accel,
+            dt=dt,
+            n_steps=n_steps,
+            save_every=save_every,
+            accel_v=accel_gr if setup.gr else None,
+        )
         kinetic = 0.5 * np.einsum("b,tbi,tbi->t", masses, traj.vel, traj.vel)
         potential = np.array([potential_energy(x, masses, G=1.0) for x in traj.pos])
         energy = kinetic + potential
+        helio_pos = traj.pos - traj.pos[:, :1]
+        helio_vel = traj.vel - traj.vel[:, :1]
+        if setup.gr:
+            # The 1PN correction makes the total conserved again (the Newtonian
+            # part alone varies ~1e-8).
+            states = zip(traj.pos, traj.vel, strict=True)
+            energy = energy + np.array([gr_energy(x, v, masses, 0, c=C_LIGHT) for x, v in states])
         drift = float(np.abs(energy / energy[0] - 1).max())
-        helio_pos = traj.pos[:, 1:] - traj.pos[:, :1]
-        helio_vel = traj.vel[:, 1:] - traj.vel[:, :1]
-        return Run(traj.t, helio_pos, helio_vel, drift)
+        if setup.moon is not None:  # report the Earth-Moon barycenter, like JPL's "3"
+            e, m = 1 + EARTH, setup.moon
+            w = masses[[e, m]] / masses[[e, m]].sum()
+            for arr in (helio_pos, helio_vel):
+                arr[:, e] = w[0] * arr[:, e] + w[1] * arr[:, m]
+        n = len(BODIES)
+        return Run(traj.t, helio_pos[:, 1 : n + 1], helio_vel[:, 1 : n + 1], drift)
 
     raise ValueError(f"unknown model {model!r}")
 
@@ -302,54 +412,70 @@ def plot_orbits_3d(paths, r0, epoch_label, z_exaggeration):
     save(fig, "orbits_3d")
 
 
-def plot_errors(years, err_km, int_err_km, primary, years_total):
-    """Error vs JPL for both models; dotted = integrator-error estimate (primary model)."""
-    from matplotlib.lines import Line2D
+Y_MIN = 0.05  # km, bottom of the error plot
 
-    other = next(m for m in MODELS if m != primary)
-    fig, axes = plt.subplots(1, 2, figsize=(13, 5.2), sharey=True)
+
+def plot_errors(years, err_km, years_total):
+    """Error vs JPL for every scenario; each band is labelled on the plot."""
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5.6), sharey=True)
     for ax, idx, title in (
         (axes[0], range(INNER), "Inner planets"),
         (axes[1], range(INNER, len(BODIES)), "Outer planets"),
     ):
-        for i in idx:
-            b = BODIES[i]
-            ax.semilogy(years[1:], err_km[primary][1:, i], color=b.color, lw=1.5, label=b.name)
-            ax.semilogy(years[1:], err_km[other][1:, i], color=b.color, lw=1.0, alpha=0.45, ls="--")
-            ax.semilogy(
-                years[1:],
-                np.maximum(int_err_km[1:, i], 1e-6),
-                color=b.color,
-                lw=0.8,
-                ls=":",
-                alpha=0.8,
+        idx = list(idx)
+        for sc in SCENARIOS:
+            for i in idx:
+                b = BODIES[i]
+                ax.semilogy(
+                    years[1:],
+                    err_km[sc.key][1:, i],
+                    color=b.color,
+                    label=b.name if sc is BEST else None,
+                    **sc.style,
+                )
+            # Direct label just above the band near the end. The best model's
+            # label goes below its band when there is room, since the bands
+            # above it can overlap it (outer planets).
+            tail = err_km[sc.key][-len(years) // 6 :, idx]
+            below = sc is BEST and tail.min() > 20 * Y_MIN
+            ax.annotate(
+                sc.label,
+                (years_total, tail.min() if below else tail.max()),
+                xytext=(-4, -4 if below else 4),
+                textcoords="offset points",
+                ha="right",
+                va="top" if below else "bottom",
+                fontsize=9.5,
+                fontweight="bold" if sc is BEST else "normal",
+                color="w",
+                alpha=0.9 if sc is BEST else 0.7,
             )
-        ax.axhline(384_400, color="w", lw=0.6, alpha=0.4)
-        ax.text(0.2, 384_400 * 1.25, "Earth–Moon distance", fontsize=8, alpha=0.6)
-        ax.set(title=title, xlabel="years since epoch", xlim=(0, years_total))
+        ax.axhline(384_400, color="w", lw=0.5, alpha=0.3)
+        ax.text(0.2, 384_400 / 2.2, "Earth–Moon distance", fontsize=8, alpha=0.5)
+        ax.set(title=title, xlabel="years since epoch", xlim=(0, years_total), ylim=(Y_MIN, 3e8))
         ax.grid(alpha=0.12, which="both")
-        planets = ax.legend(loc="lower right", fontsize=8, frameon=False)
-        ax.add_artist(planets)
-    styles = [
-        Line2D([], [], color="w", lw=1.5, label=f"{MODEL_LABELS[primary]} vs JPL"),
-        Line2D(
-            [], [], color="w", lw=1.0, ls="--", alpha=0.45, label=f"{MODEL_LABELS[other]} vs JPL"
-        ),
-        Line2D([], [], color="w", lw=0.8, ls=":", label="integrator error (estimate)"),
-    ]
-    axes[0].legend(handles=styles, loc="lower left", fontsize=8, frameon=False)
-    axes[0].set_ylabel("position error [km]")
+    handles = [h for ax in axes for h in ax.get_legend_handles_labels()[0]]
+    fig.legend(handles=handles, loc="lower center", ncol=len(BODIES), fontsize=9, frameon=False)
+    fig.subplots_adjust(bottom=0.17)
+    axes[0].set_ylabel("position error vs JPL [km]")
     fig.suptitle(
-        f"{MODEL_LABELS['nbody']} vs {MODEL_LABELS['kepler']} gravity, compared with the "
-        "JPL ephemeris (DE441)",
+        "Error vs the JPL ephemeris (DE441) — solid: N-body + GR, dashed: N-body (Newton), "
+        "dotted: Sun-only",
         y=0.98,
+        fontsize=10.5,
     )
     save(fig, "error_vs_jpl")
 
 
-def animate_inner(model, r0, v0, dt, epoch_jd, days=730, frame_days=2):
+def animate_inner(model, r0, v0, dt, epoch_jd, setup=None, days=730, frame_days=2):
     traj = simulate(
-        model, r0, v0, dt=dt, n_steps=round(days / dt), save_every=round(frame_days / dt)
+        model,
+        r0,
+        v0,
+        dt=dt,
+        n_steps=round(days / dt),
+        save_every=round(frame_days / dt),
+        setup=setup,
     )
     pos = traj.pos[:, :INNER]
     trail = 45  # frames
@@ -387,8 +513,9 @@ def main() -> None:
         "--epoch", default="2000-01-01 12:00", help="start time, TDB (default J2000)"
     )
     parser.add_argument("--years", type=float, default=25.0, help="duration to simulate")
-    parser.add_argument("--model", choices=MODELS, default="nbody", help="primary model")
-    parser.add_argument("--dt", type=float, default=0.0625, help="time step [days]")
+    # At 0.0625 d, Mercury's integrator error (~25 km after 25 years) would be as
+    # large as its error vs JPL with GR; half that keeps it well below.
+    parser.add_argument("--dt", type=float, default=0.03125, help="time step [days]")
     parser.add_argument("--sample-days", type=int, default=10, help="comparison interval [days]")
     parser.add_argument("--z-exaggeration", type=float, default=5.0)
     parser.add_argument("--animate", action="store_true", help="write inner-planet GIF")
@@ -409,70 +536,112 @@ def main() -> None:
     print(f"Fetching JPL Horizons states for {epoch_label} (cached in {DATA_DIR}) ...")
     r0, v0 = initial_state(epoch_jd)
     ref_jd, ref_pos = reference_positions(epoch_jd, days, args.sample_days)
+    setups = {sc.key: nbody_setup(r0, v0, epoch_jd, sc.physics) for sc in SCENARIOS}
 
     runs = {}
-    for model in MODELS:
+    for sc in SCENARIOS:
         print(
-            f"Integrating {MODEL_LABELS[model]} model for {days / 365.25:.1f} years "
+            f"Integrating {sc.label} for {days / 365.25:.1f} years "
             f"({n_steps} steps of {args.dt} d) ..."
         )
-        runs[model] = simulate(model, r0, v0, dt=args.dt, n_steps=n_steps, save_every=save_every)
-        if not np.allclose(runs[model].t, ref_jd - epoch_jd):
+        runs[sc.key] = simulate(
+            sc.model,
+            r0,
+            v0,
+            dt=args.dt,
+            n_steps=n_steps,
+            save_every=save_every,
+            setup=setups[sc.key],
+        )
+        if not np.allclose(runs[sc.key].t, ref_jd - epoch_jd):
             raise RuntimeError("simulation and reference times do not line up")
-    primary = runs[args.model]
 
-    print("Estimating integrator error (rerun at 2*dt) ...")
+    print(f"Estimating integrator error ({BEST.label} rerun at 2*dt) ...")
     coarse = simulate(
-        args.model, r0, v0, dt=2 * args.dt, n_steps=n_steps // 2, save_every=save_every // 2
+        BEST.model,
+        r0,
+        v0,
+        dt=2 * args.dt,
+        n_steps=n_steps // 2,
+        save_every=save_every // 2,
+        setup=setups[BEST.key],
     )
-    int_err_km = np.linalg.norm(primary.pos - coarse.pos, axis=-1) / RICHARDSON_FACTOR * AU_KM
+    best = runs[BEST.key]
+    int_err_km = np.linalg.norm(best.pos - coarse.pos, axis=-1) / RICHARDSON_FACTOR * AU_KM
 
     err_km, ang_arcsec = {}, {}
-    for model, run in runs.items():
-        err_km[model] = np.linalg.norm(run.pos - ref_pos, axis=-1) * AU_KM
-        # Angle between simulated and true direction as seen from the Sun.
-        cosang = np.einsum("tbi,tbi->tb", run.pos, ref_pos) / (
-            np.linalg.norm(run.pos, axis=-1) * np.linalg.norm(ref_pos, axis=-1)
-        )
-        ang_arcsec[model] = np.degrees(np.arccos(np.clip(cosang, -1, 1))) * 3600
+    for key, run in runs.items():
+        err_km[key] = np.linalg.norm(run.pos - ref_pos, axis=-1) * AU_KM
+        # Angle between simulated and true direction as seen from the Sun
+        # (atan2 form: accurate for tiny angles, unlike arccos of the dot product).
+        cross = np.linalg.norm(np.cross(run.pos, ref_pos), axis=-1)
+        dot = np.einsum("tbi,tbi->tb", run.pos, ref_pos)
+        ang_arcsec[key] = np.degrees(np.arctan2(cross, dot)) * 3600
 
     mu = GM_SUN + np.array([b.gm for b in BODIES])
     el = state_to_elements(r0, v0, mu)
-    years = primary.t / 365.25
+    years = best.t / 365.25
 
     print("Writing figures ...")
     paths = orbit_paths(el, mu)
     plot_orbits(paths, r0, epoch_label)
     plot_orbits_3d(paths, r0, epoch_label, args.z_exaggeration)
-    plot_errors(years, err_km, int_err_km, args.model, days / 365.25)
+    plot_errors(years, err_km, days / 365.25)
     if args.animate:
         print("Rendering animation ...")
-        animate_inner(args.model, r0, v0, args.dt, epoch_jd)
+        animate_inner(BEST.model, r0, v0, args.dt, epoch_jd, setups[BEST.key])
 
-    nb, kp = "nbody", "kepler"
+    def km(x: float) -> str:
+        return f"{x:,.0f}" if x >= 10 else f"{x:.1f}"
+
+    def arcsec(x: float) -> str:
+        return f"{x:.0f}" if x >= 10 else f"{x:.2g}"
+
     lines = [
-        f"# Solar system: results from {epoch_label} over {days / 365.25:.1f} years",
+        f"# Solar system: error vs JPL after {days / 365.25:.1f} years from {epoch_label}",
         "",
-        f"Primary model: {MODEL_LABELS[args.model]}. Integrator: yoshida4, dt = {args.dt} d. "
-        "Reference: JPL Horizons (DE441).",
-        f"Max relative energy drift: N-body {runs[nb].energy_drift:.1e}, "
-        f"Sun-only {runs[kp].energy_drift:.1e}.",
-        "Osculating elements at epoch vs Standish J2000 mean elements (expected to agree to",
-        "roughly 1e-3 in a and e and ~0.01 deg in i, since osculating elements oscillate).",
-        "Errors are at the end of the run; integrator error is for the primary model.",
+        f"Integrator: yoshida4, dt = {args.dt} d. Reference: JPL Horizons (DE441). "
+        "Errors at the end of the run.",
         "",
-        "| Planet | a [AU] | a (ref) | e | e (ref) | i [deg] | i (ref) "
-        "| N-body error [km] | N-body angle [arcsec] "
-        "| Sun-only error [km] | Sun-only angle [arcsec] | integrator error [km] |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "## Position error [km]",
+        "",
+        "| Planet | " + " | ".join(sc.label for sc in SCENARIOS) + " | integrator error |",
+        "|---" * (len(SCENARIOS) + 2) + "|",
+    ]
+    for i, b in enumerate(BODIES):
+        cells = [km(err_km[sc.key][-1, i]) for sc in SCENARIOS]
+        lines.append(f"| {b.name} | " + " | ".join(cells) + f" | {int_err_km[-1, i]:.2g} |")
+    lines += [
+        "",
+        f"Integrator error: estimate for {BEST.label} (rerun at 2*dt).",
+        "",
+        "## Direction error seen from the Sun [arcsec]",
+        "",
+        "| Planet | " + " | ".join(sc.label for sc in SCENARIOS) + " |",
+        "|---" * (len(SCENARIOS) + 1) + "|",
+    ]
+    for i, b in enumerate(BODIES):
+        cells = [arcsec(ang_arcsec[sc.key][-1, i]) for sc in SCENARIOS]
+        lines.append(f"| {b.name} | " + " | ".join(cells) + " |")
+    lines += [
+        "",
+        "Max relative energy drift: "
+        + ", ".join(f"{sc.label} {runs[sc.key].energy_drift:.1e}" for sc in SCENARIOS)
+        + " (Sun-only: worst planet; with GR: including the 1PN energy).",
+        "",
+        "## Orbit geometry check",
+        "",
+        "Osculating elements at the epoch vs Standish J2000 mean elements (expected to",
+        "agree to roughly 1e-3 in a and e and ~0.01 deg in i, since osculating elements",
+        "oscillate).",
+        "",
+        "| Planet | a [AU] | a (ref) | e | e (ref) | i [deg] | i (ref) |",
+        "|---|---|---|---|---|---|---|",
     ]
     for i, b in enumerate(BODIES):
         lines.append(
             f"| {b.name} | {el.a[i]:.5f} | {b.ref_a:.5f} | {el.e[i]:.5f} | {b.ref_e:.5f} "
-            f"| {np.degrees(el.inc[i]):.4f} | {b.ref_i:.4f} "
-            f"| {err_km[nb][-1, i]:,.0f} | {ang_arcsec[nb][-1, i]:.2f} "
-            f"| {err_km[kp][-1, i]:,.0f} | {ang_arcsec[kp][-1, i]:.0f} "
-            f"| {int_err_km[-1, i]:.2g} |"
+            f"| {np.degrees(el.inc[i]):.4f} | {b.ref_i:.4f} |"
         )
     (OUT_DIR / "results.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))

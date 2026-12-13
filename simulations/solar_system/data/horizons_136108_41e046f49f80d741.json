@@ -1,0 +1,35 @@
+{
+ "params": {
+  "format": "json",
+  "OBJ_DATA": "NO",
+  "MAKE_EPHEM": "YES",
+  "EPHEM_TYPE": "VECTORS",
+  "CENTER": "500@10",
+  "REF_PLANE": "ECLIPTIC",
+  "REF_SYSTEM": "ICRF",
+  "OUT_UNITS": "AU-D",
+  "VEC_TABLE": "2",
+  "CSV_FORMAT": "YES",
+  "TIME_TYPE": "TDB",
+  "COMMAND": "'136108;'",
+  "TLIST": "'2451545.000000000'"
+ },
+ "target": "136108 Haumea (2003 EL61)",
+ "source": {
+  "version": "1.2",
+  "source": "NASA/JPL Horizons API"
+ },
+ "jd_tdb": [
+  2451545.0
+ ],
+ "state": [
+  [
+   -45.98975416258292,
+   -5.120482285486933,
+   22.38562723851461,
+   0.0004769510293459651,
+   -0.002062523577388229,
+   0.0003680107428292245
+  ]
+ ]
+}

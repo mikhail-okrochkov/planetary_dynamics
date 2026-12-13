@@ -1,0 +1,35 @@
+{
+ "params": {
+  "format": "json",
+  "OBJ_DATA": "NO",
+  "MAKE_EPHEM": "YES",
+  "EPHEM_TYPE": "VECTORS",
+  "CENTER": "500@10",
+  "REF_PLANE": "ECLIPTIC",
+  "REF_SYSTEM": "ICRF",
+  "OUT_UNITS": "AU-D",
+  "VEC_TABLE": "2",
+  "CSV_FORMAT": "YES",
+  "TIME_TYPE": "TDB",
+  "COMMAND": "'136472;'",
+  "TLIST": "'2461314.500000000'"
+ },
+ "target": "136472 Makemake (2005 FY9)",
+ "source": {
+  "version": "1.2",
+  "source": "NASA/JPL Horizons API"
+ },
+ "jd_tdb": [
+  2461314.5
+ ],
+ "state": [
+  [
+   -45.93032381499161,
+   -9.634943075989273,
+   24.05200307443974,
+   0.0002141222778649059,
+   -0.002138581796463859,
+   -0.000336847750477252
+  ]
+ ]
+}

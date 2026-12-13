@@ -1,0 +1,35 @@
+{
+ "params": {
+  "format": "json",
+  "OBJ_DATA": "NO",
+  "MAKE_EPHEM": "YES",
+  "EPHEM_TYPE": "VECTORS",
+  "CENTER": "500@10",
+  "REF_PLANE": "ECLIPTIC",
+  "REF_SYSTEM": "ICRF",
+  "OUT_UNITS": "AU-D",
+  "VEC_TABLE": "2",
+  "CSV_FORMAT": "YES",
+  "TIME_TYPE": "TDB",
+  "COMMAND": "'10;'",
+  "TLIST": "'2461314.500000000'"
+ },
+ "target": "10 Hygiea (A849 GA)",
+ "source": {
+  "version": "1.2",
+  "source": "NASA/JPL Horizons API"
+ },
+ "jd_tdb": [
+  2461314.5
+ ],
+ "state": [
+  [
+   -2.259799795394855,
+   2.226875346264867,
+   -0.113445878332116,
+   -0.005964098505756501,
+   -0.007528467055841966,
+   -0.0005025418516046794
+  ]
+ ]
+}
