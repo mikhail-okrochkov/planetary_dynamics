@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import argparse
 import math
-from dataclasses import dataclass
 from pathlib import Path
 
 import matplotlib
@@ -28,31 +27,20 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from astropy import constants as const
 from astropy import units as u
 from astropy.time import Time
 from catalog import BODIES, BY_NAME
 from horizons import fetch_vectors
 
-from physics.gravity import (
-    accelerations,
-    gr_accelerations,
-    gr_energy,
-    j2_accelerations,
-    j2_potential_energy,
-    potential_energy,
-)
-from physics.integrators import FastGroup, Trajectory, integrate_multirate
-from physics.kepler import state_to_elements
+from physics import systems
+from physics.integrators import Trajectory
 
 HERE = Path(__file__).parent
 DATA_DIR = HERE / "data"
 OUT_DIR = HERE / "outputs"
 
-GM_TO_SIM = (1 * u.km**3 / u.s**2).to_value(u.AU**3 / u.day**2)
 KM_TO_AU = (1 * u.km).to_value(u.AU)
 AU_KM = 1 / KM_TO_AU
-C_LIGHT = const.c.to_value(u.AU / u.day)
 OBLIQUITY_J2000 = math.radians(84381.448 / 3600)  # IAU 1976, as used by Horizons
 
 DEFAULT_DT = 0.0625  # days
@@ -106,52 +94,20 @@ def reference_positions(epoch_jd: float, days: float, step_days: int):
 # ---------------------------------------------------------------------------
 
 
-@dataclass
-class GroupSpec:
-    """A planet and its moons: indices into BODIES (host first) plus J2 data."""
-
-    host: int
-    indices: np.ndarray
-    j2: float
-    radius: float  # AU
-    pole: np.ndarray
-    min_period: float  # days, fastest moon
-
-
-def group_specs(r0: np.ndarray, v0: np.ndarray, gm: np.ndarray) -> list[GroupSpec]:
-    specs = []
-    for h, body in enumerate(BODIES):
-        moons = [i for i, b in enumerate(BODIES) if b.parent == body.name]
-        if not moons:
-            continue
-        mu = gm[h] + gm[moons]
-        el = state_to_elements(r0[moons] - r0[h], v0[moons] - v0[h], mu)
-        j2, radius_km = body.j2 or (0.0, body.radius_km)
-        specs.append(
-            GroupSpec(
-                host=h,
-                indices=np.array([h, *moons]),
-                j2=j2,
-                radius=radius_km * KM_TO_AU,
-                pole=pole_vector(*body.pole),
-                min_period=float(el.period(mu).min()),
-            )
-        )
-    return specs
-
-
-def substeps_for(spec: GroupSpec, dt: float) -> int:
-    return max(1, math.ceil(abs(dt) / (spec.min_period / STEPS_PER_MOON_ORBIT)))
-
-
 def gm_array() -> np.ndarray:
-    return np.array([b.gm for b in BODIES]) * GM_TO_SIM
+    return systems.gm_array(BODIES)
 
 
 def to_barycentric(r0, v0, gm):
-    pos = r0 - gm @ r0 / gm.sum()
-    vel = v0 - gm @ v0 / gm.sum()
-    return pos, vel
+    return systems.to_barycentric(r0, v0, gm)
+
+
+def group_specs(r0: np.ndarray, v0: np.ndarray, gm: np.ndarray) -> list[systems.GroupSpec]:
+    return systems.group_specs(BODIES, r0, v0, gm, pole_vector)
+
+
+def substeps_for(spec: systems.GroupSpec, dt: float) -> int:
+    return systems.substeps_for(spec, dt, STEPS_PER_MOON_ORBIT)
 
 
 def simulate(
@@ -163,60 +119,25 @@ def simulate(
     kicks. For moons it is sampled at the outer step, which is fine: its
     effect on a moon's orbit around its planet is far below the J2 errors.
     """
-    gm = gm_array()
-    specs = group_specs(r0, v0, gm)
-    pos, vel = to_barycentric(r0, v0, gm)
-
-    def make_fast(spec: GroupSpec):
-        gm_g = gm[spec.indices]
-        sats = np.arange(1, len(spec.indices))
-
-        def fast(xg):
-            a = accelerations(xg, gm_g, G=1.0)
-            if j2 and spec.j2:
-                a += j2_accelerations(
-                    xg, gm_g, 0, sats, j2=spec.j2, radius=spec.radius, pole=spec.pole
-                )
-            return a
-
-        return fast
-
-    def slow(x):
-        a = accelerations(x, gm, G=1.0)
-        for spec in specs:  # remove the in-group pairs; the fast step handles those
-            a[spec.indices] -= accelerations(x[spec.indices], gm[spec.indices], G=1.0)
-        return a
-
-    groups = [FastGroup(s.indices, make_fast(s), substeps_for(s, dt)) for s in specs]
-
-    def slow_gr(x, v):
-        return gr_accelerations(x, v, gm, 0, c=C_LIGHT)  # the Sun is body 0
-
-    traj = integrate_multirate(
-        pos,
-        vel,
-        slow,
-        groups,
+    traj = systems.simulate(
+        BODIES,
+        r0,
+        v0,
         dt=dt,
         n_steps=n_steps,
         save_every=save_every,
-        slow_accel_v=slow_gr if gr else None,
+        steps_per_orbit=STEPS_PER_MOON_ORBIT,
+        pole_vector=pole_vector,
+        j2=j2,
+        gr_host=0 if gr else None,  # the Sun is body 0
     )
     return Trajectory(traj.t, traj.pos - traj.pos[:, :1], traj.vel - traj.vel[:, :1])
 
 
 def total_energy(pos, vel, j2: bool = True, gr: bool = True) -> float:
-    gm = gm_array()
-    e = 0.5 * np.einsum("b,bi,bi->", gm, vel, vel) + potential_energy(pos, gm, G=1.0)
-    if gr:
-        e += gr_energy(pos, vel, gm, 0, c=C_LIGHT)
-    if j2:
-        for s in group_specs(pos, vel, gm):
-            if s.j2:
-                e += j2_potential_energy(
-                    pos, gm, s.host, s.indices[1:], j2=s.j2, radius=s.radius, pole=s.pole
-                )
-    return e
+    return systems.total_energy(
+        BODIES, pos, vel, pole_vector=pole_vector, j2=j2, gr_host=0 if gr else None
+    )
 
 
 # ---------------------------------------------------------------------------

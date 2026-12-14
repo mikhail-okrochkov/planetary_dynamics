@@ -301,3 +301,62 @@ the missing piece is likely there. Not yet resolved.
 - No comet outgassing or other non-gravitational forces (see Interstellar
   objects above), no relativistic terms beyond the Sun's 1PN correction, no Charon (Pluto is the
   system barycenter), no J4 or higher harmonics.
+
+## Web viewer
+
+The default system in the viewer. For the viewer in general (controls, time,
+info cards), see [web/README.md](../../web/README.md).
+
+Sun, planets, 17 major moons, dwarf planets, notable asteroids, Halley's
+comet and the three known interstellar objects (44 bodies), integrated live with the same multiple-time-step + J2
+scheme as `full_system.py` (`web/src/physics/multirate.ts`;
+matches Python to < 10 m for every body after 20 days), including general
+relativity: the Sun's first post-Newtonian correction on every body, solved in
+the outer kicks like the Python version. It is what brings Mercury, Venus and
+Mars to within a few km of JPL over decades (see `missing_physics.py`). The
+speed of light comes from the exported data (`cLight`, from astropy).
+
+- Initial conditions: `web/public/data/systems/solar_system.json`, exported from the JPL
+  Horizons cache by `uv run simulations/solar_system/export_web.py`. That
+  script also writes `web/src/physics/__fixtures__/solar_system_reference.json`, the Python
+  trajectory the TypeScript integrator is tested against.
+- Time step: 0.0625 d outer, 320 inner steps per orbit of each planet's
+  fastest moon. Physics gets an 8 ms budget per frame: at high playback speed
+  the outer step grows (up to 0.125 d), then moon accuracy drops (down to 64
+  steps/orbit), and only then is the speed capped ("max speed"). The Physics
+  panel shows the current values. Roughly 1 simulated year per second at full
+  accuracy on a laptop CPU.
+- Moons are drawn relative to their planet (vertical exaggeration does not
+  distort their orbits). **Spread moons** (on by default): when zoomed out,
+  true moon distances would put every moon inside its planet's enlarged disk,
+  so distances are log-compressed (innermost moon just outside the disk, a
+  fixed number of pixels per doubling of distance). Directions stay true, and
+  true distances take over as you zoom in. Moon labels appear once the true
+  orbits are clearly visible. Toggle moons / dwarf planets / asteroids /
+  comets / interstellar objects / spreading in the panel.
+- Interstellar objects (1I/ʻOumuamua, 2I/Borisov, 3I/ATLAS) are massless test
+  particles on hyperbolic orbits, drawn as open paths out to 100 AU (or 1.25×
+  their current distance). Gravity only: JPL's solutions include
+  non-gravitational forces, which shift ʻOumuamua by 0.28° (as seen from the
+  Sun) by 2026 when integrated from the J2000 snapshot; the others by < 0.03°
+  (`simulations/solar_system/interstellar.py`).
+- Positions are heliocentric (Sun at origin), ecliptic J2000, 1 scene unit = 1 AU,
+  +z = ecliptic north.
+- Bodies are textured spheres lit by the Sun, with spin axes from the IAU pole
+  directions (correct axial tilts, Saturn's ring plane, Uranus on its side).
+  Each body keeps a minimum on-screen size and reaches its true size when you
+  follow it and zoom in. The "Planet size" slider scales that minimum.
+- Only the Sun glows (selective bloom); stars, planets, and orbits render crisp.
+- Textures (Sun, planets, Moon): [Solar System Scope](https://www.solarsystemscope.com/textures/),
+  CC BY 4.0. Other moons and minor bodies are plain coloured spheres. See [CREDITS.md](../../web/public/textures/CREDITS.md); credited in the page footer.
+
+**Info-card sources** (`reference_data.py`): Standish J2000 mean elements +
+JPL Horizons (planets); JPL satellite mean elements with periods measured as
+mean sidereal periods from the JPL ephemeris (moons); JPL Small-Body Database
+heliocentric elements (asteroids); JPL Horizons *barycentric* elements for
+objects beyond Neptune and Halley (heliocentric elements of slow, distant
+bodies are distorted by the Sun's wobble: Sedna's period is 11,400 yr
+barycentric vs 12,900 yr heliocentric). Physical data come from the JPL masses
+and radii. Interstellar objects show perihelion, perihelion date, eccentricity
+and the hyperbolic excess speed (speed far from the Sun) instead of aphelion
+and period.

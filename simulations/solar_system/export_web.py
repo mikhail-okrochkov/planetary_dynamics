@@ -1,15 +1,14 @@
 """Export the full solar-system model (and a test reference) for the web viewer.
 
-Writes:
-- web/public/data/solar_system.json: epoch, every body (kind, parent, GM,
-  size, colour, spin pole, heliocentric initial state from JPL Horizons,
-  published reference orbital data for the info cards) and
-  the moon groups (J2, pole, fastest moon period) that set up the
-  multiple-time-step integrator, exactly as full_system.py uses them, and
-  the speed of light for the general-relativity correction.
-- web/src/physics/__fixtures__/nbody_reference.json: heliocentric positions
-  from the Python integrator at a few checkpoints, so the TypeScript port can
-  be tested against it.
+Writes (via physics.web_export):
+- web/public/data/systems/solar_system.json: every body (kind, parent, GM,
+  size, colour, spin axis, description, published reference orbit) with
+  heliocentric initial states from JPL Horizons, the moon groups that set up
+  the multiple-time-step integrator exactly as full_system.py uses them, the
+  speed of light for the general-relativity correction, and viewer metadata.
+- web/src/physics/__fixtures__/solar_system_reference.json: positions from the
+  Python integrator at a few checkpoints, so the TypeScript port can be tested
+  against it.
 
 Usage:
     uv run simulations/solar_system/export_web.py [--epoch "2000-01-01 12:00"]
@@ -18,22 +17,62 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import json
-from pathlib import Path
+import math
 
 import full_system as fs
 import reference_data
 from astropy.time import Time
 from catalog import BODIES, pole_of
+from descriptions import DESCRIPTIONS, STATUS
 
-WEB = Path(__file__).resolve().parents[2] / "web"
-DATA_OUT = WEB / "public" / "data" / "solar_system.json"
-FIXTURE_OUT = WEB / "src" / "physics" / "__fixtures__" / "nbody_reference.json"
+from physics.systems import C_LIGHT
+from physics.web_export import write_fixture, write_system
 
 REF_CHECKPOINTS = (10, 20)  # days
 # A recent JPL snapshot, so the viewer's "Today" button starts close to now
 # instead of integrating decades from J2000. Bump it occasionally.
 RECENT_EPOCH = "2026-10-01 00:00"
+
+
+def view(label: str, elevation: float, azimuth: float, distance: float | None = None) -> dict:
+    """Camera preset: direction from the target at the given ecliptic elevation/azimuth [deg]."""
+    el, az = math.radians(elevation), math.radians(azimuth)
+    direction = [math.cos(el) * math.cos(az), math.cos(el) * math.sin(az), math.sin(el)]
+    return {"label": label, "direction": direction, "distance": distance, "target": None}
+
+
+META = {
+    "id": "solar_system",
+    "name": "Solar System",
+    "order": 0,
+    "subtitle": "Live N-body gravity · planets, major moons, dwarf planets, asteroids · "
+    "JPL initial conditions",
+    "credits": 'Textures: <a href="https://www.solarsystemscope.com/textures/" target="_blank" '
+    'rel="noopener">Solar System Scope</a> (<a href="https://creativecommons.org/licenses/by/4.0/" '
+    'target="_blank" rel="noopener">CC BY 4.0</a>) · Ephemeris: '
+    '<a href="https://ssd.jpl.nasa.gov/horizons/" target="_blank" rel="noopener">JPL Horizons</a>',
+    "physicalSource": "JPL",
+    "frame": "ecliptic and equinox of J2000, heliocentric (+z = ecliptic north)",
+    "extentAu": 1000,
+    "origin": ["Sun"],
+    "zExaggeration": True,
+    "defaultFocus": "Sun",
+    "originLabel": "Sun",
+    "up": [0, 0, 1],
+    "views": [
+        view("Inner", 34, -105, 4.2),
+        view("Outer", 38, -105, 78),
+        view("Kuiper belt", 32, -105, 230),
+        view("Top-down", 89.5, -90),  # distance None: keep the current zoom
+        view("Edge-on", 1.5, -90),
+    ],
+    "cLight": C_LIGHT,
+    "integrator": {
+        "dt": fs.DEFAULT_DT,
+        "maxDt": 2 * fs.DEFAULT_DT,
+        "stepsPerInnerOrbit": fs.STEPS_PER_MOON_ORBIT,
+    },
+}
 
 
 def main() -> None:
@@ -50,61 +89,23 @@ def main() -> None:
     recent = Time(args.recent, scale="tdb")
     r_recent, v_recent = fs.initial_states(float(recent.jd))
 
-    data = {
-        "description": "Heliocentric initial states, JPL Horizons (DE441 + satellite ephemerides)",
-        "frame": "ecliptic and equinox of J2000, heliocentric",
-        "units": {"length": "AU", "time": "day (TDB)", "gm": "AU^3/day^2"},
-        # Speed of light [AU/day] for the general-relativity correction.
-        "cLight": fs.C_LIGHT,
-        "epoch_jd_tdb": float(epoch.jd),
-        "epoch_iso": epoch.isot,
-        "integrator": {"dt": fs.DEFAULT_DT, "stepsPerMoonOrbit": fs.STEPS_PER_MOON_ORBIT},
-        "bodies": [
-            {
-                "name": b.name,
-                "kind": b.kind,
-                "parent": b.parent,
-                "gm": float(gm[i]),
-                "radiusKm": b.radius_km,
-                "color": b.color,
-                "pole": list(pole_of(b)) if pole_of(b) else None,
-                "r0": r0[i].tolist(),
-                "v0": v0[i].tolist(),
-                "reference": reference.get(b.name),
-            }
-            for i, b in enumerate(BODIES)
-        ],
-        # Extra starting points: the viewer resets to the latest one before a
-        # requested time and integrates from there (heliocentric, same order).
-        "snapshots": [
-            {
-                "epoch_jd_tdb": float(epoch.jd),
-                "epoch_iso": epoch.isot,
-                "r": r0.tolist(),
-                "v": v0.tolist(),
-            },
-            {
-                "epoch_jd_tdb": float(recent.jd),
-                "epoch_iso": recent.isot,
-                "r": r_recent.tolist(),
-                "v": v_recent.tolist(),
-            },
-        ],
-        "groups": [
-            {
-                "host": s.host,
-                "members": s.indices.tolist(),
-                "j2": s.j2,
-                "radius": s.radius,
-                "pole": s.pole.tolist(),
-                "minPeriod": s.min_period,
-            }
-            for s in specs
-        ],
-    }
-    DATA_OUT.parent.mkdir(parents=True, exist_ok=True)
-    DATA_OUT.write_text(json.dumps(data, indent=1) + "\n")
-    print(f"wrote {DATA_OUT} ({len(BODIES)} bodies, {len(specs)} moon groups)")
+    poles = [fs.pole_vector(*pole_of(b)) if pole_of(b) else None for b in BODIES]
+    extra = [
+        {
+            "description": DESCRIPTIONS.get(b.name),
+            "status": STATUS.get(b.name),
+            "reference": reference.get(b.name),
+        }
+        for b in BODIES
+    ]
+    # Extra starting points: the viewer resets to the latest one before a
+    # requested time and integrates from there (heliocentric, same order).
+    snapshots = [
+        (float(epoch.jd), epoch.isot, r0, v0),
+        (float(recent.jd), recent.isot, r_recent, v_recent),
+    ]
+    out = write_system(META, BODIES, gm, poles, snapshots, specs, extra)
+    print(f"wrote {out} ({len(BODIES)} bodies, {len(specs)} moon groups)")
 
     dt = fs.DEFAULT_DT
     stride = round(REF_CHECKPOINTS[0] / dt)
@@ -117,15 +118,17 @@ def main() -> None:
     energy = [
         fs.total_energy(*fs.to_barycentric(x, v, gm)) for x, v in zip(run.pos, run.vel, strict=True)
     ]
-    fixture = {
-        "dt": dt,
-        "method": "multirate yoshida4 + J2 + GR (1PN, Sun)",
-        "energy": energy,
-        "checkpoints": checkpoints,
-    }
-    FIXTURE_OUT.parent.mkdir(parents=True, exist_ok=True)
-    FIXTURE_OUT.write_text(json.dumps(fixture) + "\n")
-    print(f"wrote {FIXTURE_OUT} ({len(checkpoints)} checkpoints)")
+    out = write_fixture(
+        META["id"],
+        {
+            "dt": dt,
+            "method": "multirate yoshida4 + J2 + GR (1PN, Sun)",
+            "toleranceKm": 0.01,
+            "energy": energy,
+            "checkpoints": checkpoints,
+        },  # fmt: skip
+    )
+    print(f"wrote {out} ({len(checkpoints)} checkpoints)")
 
 
 if __name__ == "__main__":

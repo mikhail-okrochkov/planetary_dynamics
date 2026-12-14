@@ -1,0 +1,332 @@
+{
+ "id": "alpha_centauri",
+ "name": "Alpha Centauri",
+ "order": 1,
+ "subtitle": "Our nearest stars: \u03b1 Cen A and B, Proxima Centauri and its two planets",
+ "credits": "Orbits: Akeson et al. 2021 \u00b7 Kervella et al. 2017 \u00b7 Faria et al. 2022. Planet sizes, orientations and phases are assumptions.",
+ "physicalSource": "Akeson et al. 2021 (A, B), Mann et al. 2015 via Kervella et al. 2017 (Proxima), Faria et al. 2022 (planets)",
+ "frame": "sky frame: x = west, y = north, z = toward the Sun; origin at the barycenter",
+ "extentAu": 15000,
+ "origin": [
+  "\u03b1 Cen A",
+  "\u03b1 Cen B"
+ ],
+ "defaultFocus": null,
+ "originLabel": "\u03b1 Cen A+B (barycenter)",
+ "up": [
+  0,
+  1,
+  0
+ ],
+ "zExaggeration": false,
+ "views": [
+  {
+   "label": "A & B from Earth",
+   "direction": [
+    0,
+    0,
+    1
+   ],
+   "distance": 95,
+   "target": null
+  },
+  {
+   "label": "Proxima's planets",
+   "direction": [
+    0.25,
+    0.85,
+    0.46
+   ],
+   "distance": 0.32,
+   "target": "Proxima Centauri"
+  },
+  {
+   "label": "Whole system",
+   "direction": [
+    0.2,
+    0.25,
+    0.95
+   ],
+   "distance": 42000,
+   "target": null
+  },
+  {
+   "label": "A & B face-on",
+   "direction": [
+    0.8899,
+    0.4163,
+    0.1866
+   ],
+   "distance": 95,
+   "target": null
+  }
+ ],
+ "cLight": 0.0,
+ "integrator": {
+  "dt": 1.0,
+  "maxDt": 4.0,
+  "stepsPerInnerOrbit": 320
+ },
+ "units": {
+  "length": "AU",
+  "time": "day (TDB)",
+  "gm": "AU^3/day^2"
+ },
+ "epoch_jd_tdb": 2451545.0,
+ "bodies": [
+  {
+   "name": "\u03b1 Cen A",
+   "kind": "star",
+   "parent": null,
+   "around": [
+    "\u03b1 Cen B"
+   ],
+   "gm": 0.00031923009019761353,
+   "radiusKm": 847014.75,
+   "color": "#fff1dc",
+   "poleVector": null,
+   "description": "A Sun-like star (spectral type G2 V), about 8% more massive and half again as luminous as the Sun. With B it makes the third-brightest point of light in our night sky.",
+   "reference": {
+    "a_km": 3485456443.2480917,
+    "e": 0.51947,
+    "i_deg": 79.243,
+    "i_ref": "sky",
+    "period_d": 29133.0705,
+    "epoch": "2019.5",
+    "source": "Akeson et al. 2021 (AJ 162, 14), Table 8"
+   },
+   "lightRange": 3000
+  },
+  {
+   "name": "\u03b1 Cen B",
+   "kind": "star",
+   "parent": null,
+   "around": [
+    "\u03b1 Cen A"
+   ],
+   "gm": 0.00026904337968823713,
+   "radiusKm": 597675.87,
+   "color": "#ffcf96",
+   "poleVector": null,
+   "description": "An orange K1 V star, a little smaller and cooler than the Sun. A and B orbit each other every 79.8 years, between 11 and 35 AU apart.",
+   "reference": {
+    "a_km": 3485456443.2480917,
+    "e": 0.51947,
+    "i_deg": 79.243,
+    "i_ref": "sky",
+    "period_d": 29133.0705,
+    "epoch": "2019.5",
+    "source": "Akeson et al. 2021 (AJ 162, 14), Table 8"
+   },
+   "lightRange": 3000
+  },
+  {
+   "name": "Proxima Centauri",
+   "kind": "star",
+   "parent": null,
+   "around": [
+    "\u03b1 Cen A",
+    "\u03b1 Cen B"
+   ],
+   "gm": 3.61308806202527e-05,
+   "radiusKm": 107276.94,
+   "color": "#ff8f5e",
+   "poleVector": null,
+   "description": "A small red dwarf (M5.5 V) and flare star: the closest star to the Sun, 4.25 light-years away. It is too faint to see without a telescope. It orbits A and B about 13,000 AU out, once every half a million years or so.",
+   "reference": {
+    "a_km": 1305789049418.808,
+    "e": 0.48333268239416355,
+    "i_deg": 69.6632401463445,
+    "i_ref": "sky",
+    "period_d": 205054036.79584363,
+    "epoch": "present",
+    "source": "this model: osculating orbit from the position and velocity in Kervella et al. 2017 (A&A 598, L7), Table B.1. Uncertain: a 8,300\u20139,400 AU, P 520\u2013630 kyr (see run.py)"
+   },
+   "lightRange": 3000
+  },
+  {
+   "name": "Proxima b",
+   "kind": "planet",
+   "parent": "Proxima Centauri",
+   "around": [
+    "Proxima Centauri"
+   ],
+   "gm": 9.50983007084812e-10,
+   "radiusKm": 6499.641426885177,
+   "color": "#c9a27a",
+   "poleVector": null,
+   "description": "Found in 2016 from the wobble it causes in Proxima's motion (radial velocities). It orbits in the zone where a planet with a suitable atmosphere could have liquid water on its surface.",
+   "status": "Exoplanet",
+   "notes": "Mass shown is the minimum mass (m sin i): radial velocities don't give the orbit's tilt. In the simulation the orbit is circular, edge-on to us and in the same plane as the other planet, and its position along the orbit is arbitrary. The radius is an estimate from a mass-radius relation (Chen & Kipping 2017); the planet does not transit.",
+   "reference": {
+    "a_km": 7264472.601191999,
+    "e": null,
+    "i_deg": null,
+    "i_ref": "sky",
+    "period_d": 11.1868,
+    "epoch": "2019",
+    "source": "Faria et al. 2022 (A&A 658, A115)"
+   }
+  },
+  {
+   "name": "Proxima d",
+   "kind": "planet",
+   "parent": "Proxima Centauri",
+   "around": [
+    "Proxima Centauri"
+   ],
+   "gm": 2.310799830299543e-10,
+   "radiusKm": 4379.94733164939,
+   "color": "#a3917f",
+   "poleVector": null,
+   "description": "Confirmed in 2022 with the ESPRESSO spectrograph: at least a quarter of Earth's mass, among the lightest planets found from radial velocities.",
+   "status": "Exoplanet",
+   "notes": "Mass shown is the minimum mass (m sin i): radial velocities don't give the orbit's tilt. In the simulation the orbit is circular, edge-on to us and in the same plane as the other planet, and its position along the orbit is arbitrary. The radius is an estimate from a mass-radius relation (Chen & Kipping 2017); the planet does not transit.",
+   "reference": {
+    "a_km": 4315898.569695,
+    "e": null,
+    "i_deg": null,
+    "i_ref": "sky",
+    "period_d": 5.122,
+    "epoch": "2019",
+    "source": "Faria et al. 2022 (A&A 658, A115)"
+   }
+  }
+ ],
+ "snapshots": [
+  {
+   "epoch_jd_tdb": 2451545.0,
+   "epoch_iso": "2000-01-01T12:00:00.000",
+   "r": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     12.704173564379289,
+     -13.891838550458658,
+     -29.58198821903312
+    ],
+    [
+     5316.6800420321315,
+     -8737.854197868484,
+     7935.896360694395
+    ],
+    [
+     5316.728602032132,
+     -8737.854197868484,
+     7935.896360694395
+    ],
+    [
+     5316.659642001494,
+     -8737.854197868484,
+     7935.916760725033
+    ]
+   ],
+   "v": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     -0.0009386114912418718,
+     0.00249608406867626,
+     -0.001092770646362427
+    ],
+    [
+     -0.0004150504412563785,
+     0.0012519356132044415,
+     -0.00038781742336637423
+    ],
+    [
+     -0.0004150504412563785,
+     0.0012519356132044415,
+     0.02688975074066853
+    ],
+    [
+     -0.02543882135857876,
+     0.0012519356132044415,
+     -0.025411588340688754
+    ]
+   ]
+  },
+  {
+   "epoch_jd_tdb": 2461314.5,
+   "epoch_iso": "2026-10-01T00:00:00.000",
+   "r": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     -3.093072738685521,
+     12.482340709928337,
+     -13.096291097109145
+    ],
+    [
+     5309.59253342689,
+     -8724.71377931392,
+     7944.535079110966
+    ],
+    [
+     5309.552208720977,
+     -8724.71377931392,
+     7944.56213562979
+    ],
+    [
+     5309.573283527376,
+     -8724.71377931392,
+     7944.513576579094
+    ]
+   ],
+   "v": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     -0.001801244805542852,
+     0.0012324654861709328,
+     0.0058385680964711814
+    ],
+    [
+     -0.0008095141959005793,
+     0.0006740516930706386,
+     0.002783471855112782
+    ],
+    [
+     -0.0160071761460242,
+     0.0006740516930705731,
+     -0.019868108860519727
+    ],
+    [
+     0.02554707047014927,
+     0.0006740516930706783,
+     -0.02081303205413782
+    ]
+   ]
+  }
+ ],
+ "groups": [
+  {
+   "host": 2,
+   "members": [
+    2,
+    3,
+    4
+   ],
+   "j2": 0.0,
+   "radius": 0.0007171020516403647,
+   "pole": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "minPeriod": 5.122216519477525
+  }
+ ]
+}

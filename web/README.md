@@ -1,5 +1,7 @@
 # Web viewer
 
+Part of [planetary_dynamics](../ARCHITECTURE.md).
+
 Interactive 3D front end for the simulations, built with Vite + TypeScript +
 Three.js. The physics runs live in the browser: a TypeScript port of
 `src/physics` (N-body gravity + Yoshida 4th-order integrator), tested against
@@ -17,94 +19,114 @@ npm run build      # static site in web/dist/ (relative paths; works on GitHub P
 
 Node.js is installed with nvm (`nvm use 22`).
 
-## Solar system viewer
+## Star systems
 
-Sun, planets, 17 major moons, dwarf planets, notable asteroids, Halley's
-comet and the three known interstellar objects (44 bodies), integrated live with the same multiple-time-step + J2
-scheme as `simulations/solar_system/full_system.py` (`src/physics/multirate.ts`;
-matches Python to < 10 m for every body after 20 days), including general
-relativity: the Sun's first post-Newtonian correction on every body, solved in
-the outer kicks like the Python version. It is what brings Mercury, Venus and
-Mars to within a few km of JPL over decades (see `missing_physics.py`). The
-speed of light comes from the exported data (`cLight`, from astropy).
+Every system is a data file, and the viewer contains no system-specific
+code. Pick a system from the menu next to the title, or link to one directly
+with `?system=<id>` (e.g. `?system=alpha_centauri`). Switching reloads the
+page.
 
+- `public/data/systems.json`: the index (id, name, menu order).
+- `public/data/systems/<id>.json`: one system. It holds the bodies (kind, parent, what
+  their orbit is drawn around, GM, radius, colour, spin axis, description,
+  notes, published orbit) and starting snapshots. It also holds the fast groups for the
+  multiple-time-step integrator, plus viewer settings: display origin, camera
+  "up", size, view presets, starting playback speed, time steps, and the speed of
+  light (0 = Newtonian).
+  The format is documented in `src/physics/web_export.py`.
+- Each `simulations/<id>/export_web.py` writes its file through
+  `physics.web_export.write_system`, which also updates the index. It writes a
+  Python reference trajectory to `src/physics/__fixtures__/<id>_reference.json`
+  too. `npm test` runs the TypeScript integrator against every system in the
+  index, to the tolerance the exporter sets (10 m for the solar system; 0.5 km
+  for α Cen, where Proxima's planets are 5,000 AU from the origin and float64
+  round-off is ~10⁻¹⁰). The energy error must also match Python's.
 
-- Initial conditions: `public/data/solar_system.json`, exported from the JPL
-  Horizons cache by `uv run simulations/solar_system/export_web.py`. That
-  script also writes `src/physics/__fixtures__/nbody_reference.json`, the Python
-  trajectory the TypeScript integrator is tested against.
-- Time step: 0.0625 d outer, 320 inner steps per orbit of each planet's
-  fastest moon. Physics gets an 8 ms budget per frame: at high playback speed
-  the outer step grows (up to 0.125 d), then moon accuracy drops (down to 64
-  steps/orbit), and only then is the speed capped ("max speed"). The Physics
-  panel shows the current values. Roughly 1 simulated year per second at full
-  accuracy on a laptop CPU.
-- Moons are drawn relative to their planet (vertical exaggeration does not
-  distort their orbits). **Spread moons** (on by default): when zoomed out,
-  true moon distances would put every moon inside its planet's enlarged disk,
-  so distances are log-compressed (innermost moon just outside the disk, a
-  fixed number of pixels per doubling of distance). Directions stay true, and
-  true distances take over as you zoom in. Moon labels appear once the true
-  orbits are clearly visible. Toggle moons / dwarf planets / asteroids /
-  comets / interstellar objects / spreading in the panel.
-- Interstellar objects (1I/ʻOumuamua, 2I/Borisov, 3I/ATLAS) are massless test
-  particles on hyperbolic orbits, drawn as open paths out to 100 AU (or 1.25×
-  their current distance). Gravity only: JPL's solutions include
-  non-gravitational forces, which shift ʻOumuamua by 0.28° (as seen from the
-  Sun) by 2026 when integrated from the J2000 snapshot; the others by < 0.03°
-  (`simulations/solar_system/interstellar.py`).
-- Positions are heliocentric (Sun at origin), ecliptic J2000, 1 scene unit = 1 AU,
-  +z = ecliptic north.
-- Bodies are textured spheres lit by the Sun, with spin axes from the IAU pole
-  directions (correct axial tilts, Saturn's ring plane, Uranus on its side).
-  Each body keeps a minimum on-screen size and reaches its true size when you
-  follow it and zoom in. The "Planet size" slider scales that minimum.
-- Only the Sun glows (selective bloom); stars, planets, and orbits render crisp.
-- Textures (Sun, planets, Moon): [Solar System Scope](https://www.solarsystemscope.com/textures/),
-  CC BY 4.0. Other moons and minor bodies are plain coloured spheres. See `public/textures/CREDITS.md`; credited in the page footer.
+To add a system: give it a directory under `simulations/` with an
+`export_web.py`, then run it.
+
+Generic behaviour, driven by the data:
+- **Several stars:** each star has its own light (optionally with a range, so it
+  lights only its neighbourhood), colour, glow and size. Untextured stars glow
+  like the Sun (bloom luminance ~1) scaled by sqrt(R / R☉): A ×1.1, B ×0.93,
+  Proxima ×0.39. On-screen minimum size follows the same factor. A display
+  choice, not photometry.
+- **Satellites** (any body with a `parent`: moons, and planets of a star that
+  isn't at the display origin, like Proxima b and d) are drawn relative to their
+  host and spread out when zoomed out, as described for moons below.
+- **Binary stars** (two stars that orbit each other, like α Cen A and B) are
+  pushed apart about their barycenter when zoomed out, to at least
+  2 × (sum of the disc radii) + 10 px on screen, so both discs and labels stay
+  visible instead of one merged glow. The spread scales with (r/a)^0.3, so
+  periastron and apastron still differ; their orbit lines are spread by the
+  same factor. The barycenter, and so everything else in the system, stays in
+  its true place. True separations take over as you zoom in. Part of the
+  "Spread" toggle.
+- **Orbits around several bodies:** a body's orbit is drawn around the
+  barycenter of its `around` list (Proxima around A+B). Stars in a multiple
+  system are drawn on their paths around the shared barycenter, so A's and B's
+  ellipses share a focus.
+- **Display origin:** any body or barycenter (the Sun; the A+B barycenter).
+  It appears in the Follow menu when it isn't a single body.
+- Views, kind toggles (only kinds the system has), the vertical-exaggeration
+  slider (only where z is "up", not a line of sight), title, credits and info
+  card text all come from the data.
+
+## Time, controls and info cards
 
 **Time:** the HUD shows the simulated UTC date and time and how far that is
-from now. Speeds run from **Real time** (1 s = 1 s) to 100 years per second;
-each frame integrates exactly the elapsed simulated time, so motion is smooth
-even at real time. **Today** (T) jumps to the current UTC time and enters
-**live** mode, which tracks the wall clock every frame (also after the tab was
-asleep); any manual speed, direction, pause or reset leaves live mode. To
-start near today without integrating decades, the data file holds a second
-JPL snapshot (`RECENT_EPOCH` in `export_web.py`, currently 2026-10-01): Today
-resets to the latest snapshot before now and integrates the remainder.
-UTC uses TDB − UTC = 69.184 s (exact since the 2017 leap second).
+from now. Speeds run from **Real time** (1 s = 1 s) to 100 years per second
+(each system sets its starting speed); each frame integrates exactly the
+elapsed simulated time, so motion is smooth even at real time. Physics gets an
+8 ms budget per frame: at high speed the outer step grows (up to the system's
+`maxDt`), then moon accuracy drops, and only then is the speed capped ("max
+speed"). The Physics panel shows the current values. **Today** (T) jumps to
+the current UTC time and enters **live** mode, which tracks the wall clock
+every frame (also after the tab was asleep); any manual speed, direction,
+pause or reset leaves live mode. To start near today without integrating
+decades, each data file holds a second snapshot (`RECENT_EPOCH` in each
+`export_web.py`, currently 2026-10-01): Today resets to the latest snapshot
+before now and integrates the remainder. UTC uses TDB − UTC = 69.184 s (exact
+since the 2017 leap second).
 
-Controls: Space play/pause, R reverse time, T today (live), `[` / `]`
-halve/double speed, Home back to J2000, Esc closes the info card. Drag to pan, right-drag (or
-Shift/Ctrl + drag) to rotate, scroll or pinch to zoom; on touch, one finger pans and two
-fingers zoom and rotate. Double-click a body to center the camera on it and follow it
-(panning away keeps the view moving with it; double-click again to re-center).
+**Controls:** Space play/pause, R reverse time, T today (live), `[` / `]`
+halve/double speed, Home back to the start date (the first snapshot), Esc
+closes the info card. Drag to pan, right-drag (or Shift/Ctrl + drag) to
+rotate, scroll or pinch to zoom; on touch, one finger pans and two fingers
+zoom and rotate. Double-click a body to center the camera on it and follow it
+(panning away keeps the view moving with it; double-click again to
+re-center).
 
 **Info cards:** click any body (or its label) for a card with a short
-description, physical data from the JPL mass and radius (mass, density,
-surface gravity, escape velocity, axial tilt), and **published reference
+description, physical data from the mass and radius (mass, density, surface
+gravity, escape velocity, axial tilt where known), and **published reference
 orbital data** (semi-major axis, eccentricity, inclination with its reference
-plane, perihelion/aphelion, sidereal period) with the source and epoch on the
-card. A separate **Now** section shows the current distance and speed from the
-simulation (the only live values; useful for eccentric orbits, where a mean
-speed says little). Sources (`simulations/solar_system/reference_data.py`):
-Standish J2000 mean elements + JPL Horizons (planets); JPL satellite mean
-elements with periods measured as mean sidereal periods from the JPL ephemeris
-(moons); JPL Small-Body Database heliocentric elements (asteroids); JPL Horizons
-*barycentric* elements for objects beyond Neptune and Halley (heliocentric
-elements of slow, distant bodies are distorted by the Sun's wobble: Sedna's
-period is 11,400 yr barycentric vs 12,900 yr heliocentric). Interstellar
-objects show perihelion, perihelion date, eccentricity and the hyperbolic
-excess speed (speed far from the Sun) instead of aphelion and period. Picking is done in screen space
-with a generous hit radius, so small moons are easy to click.
+plane, periapsis/apoapsis, period) with the source and epoch on the card. A
+separate **Now** section shows the current distance and speed from the
+simulation (the only live values). Each system's README lists its sources.
+Picking is done in screen space with a generous hit radius, so small bodies
+are easy to click.
+
+## Systems
+
+System-specific viewer notes (frames, views, time steps, sources) are in each
+system's README, under "Web viewer":
+
+- [Solar system](../simulations/solar_system/README.md#web-viewer)
+- [Alpha Centauri](../simulations/alpha_centauri/README.md#web-viewer)
+- [Sirius](../simulations/sirius/README.md#web-viewer)
+- [TRAPPIST-1](../simulations/trappist1/README.md#web-viewer)
 
 ## Layout
 
 ```
-src/physics/   multirate.ts (hierarchical N-body + J2, used by the viewer), nbody.ts
-               (plain N-body + Yoshida), kepler.ts (orbit ellipses and hyperbolas), tests
-src/sim/       solarSystem.ts: loads data, playback clock, step-size control
-src/render/    scene.ts (camera, selective bloom, stars, orbit lines),
-               bodies.ts (textured planets, spin axes, Saturn's rings)
-src/main.ts    UI wiring and main loop
+src/physics/   multirate.ts (hierarchical N-body + J2 + GR, used by the viewer),
+               nbody.ts (plain N-body + Yoshida), kepler.ts (orbit ellipses and
+               hyperbolas), tests against Python (__fixtures__/<id>_reference.json)
+src/sim/       system.ts: loads a system, playback clock, step-size control
+src/render/    scene.ts (camera, lights, selective bloom, orbit lines, spreading),
+               bodies.ts (textured spheres, spin axes, Saturn's rings), textures.ts
+src/ui/        infoPanel.ts (info cards)
+src/main.ts    system picker, UI wiring and main loop
+public/data/   systems.json (index) + systems/<id>.json; textures/ (see public/textures/CREDITS.md)
 ```

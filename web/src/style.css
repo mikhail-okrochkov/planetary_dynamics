@@ -55,6 +55,19 @@ body {
   letter-spacing: 0.04em;
 }
 
+.system-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* The title block ignores the pointer (so the scene can be dragged under it); the picker doesn't. */
+#system {
+  pointer-events: auto;
+  cursor: pointer;
+  text-shadow: none;
+}
+
 .subtitle {
   margin: 4px 0 14px;
   font-size: 12px;
@@ -414,6 +427,15 @@ output {
   margin: 10px 0 4px;
   line-height: 1.45;
   color: #c9d1ee;
+}
+
+.info-note {
+  margin: 6px 0 4px;
+  padding: 6px 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+  border-left: 2px solid var(--glass-border);
 }
 
 .info h3 {

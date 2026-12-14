@@ -1,63 +1,119 @@
 {
- "description": "Heliocentric initial states, JPL Horizons (DE441 + satellite ephemerides)",
- "frame": "ecliptic and equinox of J2000, heliocentric",
+ "id": "solar_system",
+ "name": "Solar System",
+ "order": 0,
+ "subtitle": "Live N-body gravity \u00b7 planets, major moons, dwarf planets, asteroids \u00b7 JPL initial conditions",
+ "credits": "Textures: <a href=\"https://www.solarsystemscope.com/textures/\" target=\"_blank\" rel=\"noopener\">Solar System Scope</a> (<a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>) \u00b7 Ephemeris: <a href=\"https://ssd.jpl.nasa.gov/horizons/\" target=\"_blank\" rel=\"noopener\">JPL Horizons</a>",
+ "physicalSource": "JPL",
+ "frame": "ecliptic and equinox of J2000, heliocentric (+z = ecliptic north)",
+ "extentAu": 1000,
+ "origin": [
+  "Sun"
+ ],
+ "zExaggeration": true,
+ "defaultFocus": "Sun",
+ "originLabel": "Sun",
+ "up": [
+  0,
+  0,
+  1
+ ],
+ "views": [
+  {
+   "label": "Inner",
+   "direction": [
+    -0.2145707128828077,
+    -0.800788802294912,
+    0.5591929034707469
+   ],
+   "distance": 4.2,
+   "target": null
+  },
+  {
+   "label": "Outer",
+   "direction": [
+    -0.2039521907790096,
+    -0.7611599383022443,
+    0.6156614753256583
+   ],
+   "distance": 78,
+   "target": null
+  },
+  {
+   "label": "Kuiper belt",
+   "direction": [
+    -0.21949099844821696,
+    -0.819151558012767,
+    0.5299192642332049
+   ],
+   "distance": 230,
+   "target": null
+  },
+  {
+   "label": "Top-down",
+   "direction": [
+    5.343461882864673e-19,
+    -0.008726535498373897,
+    0.9999619230641713
+   ],
+   "distance": null,
+   "target": null
+  },
+  {
+   "label": "Edge-on",
+   "direction": [
+    6.121135716377608e-17,
+    -0.9996573249755573,
+    0.026176948307873153
+   ],
+   "distance": null,
+   "target": null
+  }
+ ],
+ "cLight": 173.14463267424034,
+ "integrator": {
+  "dt": 0.0625,
+  "maxDt": 0.125,
+  "stepsPerInnerOrbit": 320
+ },
  "units": {
   "length": "AU",
   "time": "day (TDB)",
   "gm": "AU^3/day^2"
  },
- "cLight": 173.14463267424034,
  "epoch_jd_tdb": 2451545.0,
- "epoch_iso": "2000-01-01T12:00:00.000",
- "integrator": {
-  "dt": 0.0625,
-  "stepsPerMoonOrbit": 320
- },
  "bodies": [
   {
    "name": "Sun",
    "kind": "star",
    "parent": null,
+   "around": [],
    "gm": 0.0002959122082841195,
    "radiusKm": 695700.0,
    "color": "#ffd75e",
-   "pole": [
-    286.13,
-    63.87
+   "poleVector": [
+    0.12235349347232782,
+    -0.0310378702450671,
+    0.9920011457885356
    ],
-   "r0": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "v0": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "reference": null
+   "description": "The star at the center, holding 99.86% of the Solar System's mass."
   },
   {
    "name": "Mercury",
    "kind": "planet",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 4.912500194577155e-11,
    "radiusKm": 2439.4,
    "color": "#b9b4ad",
-   "pole": [
-    281.01,
-    61.41
+   "poleVector": [
+    0.09139145697318393,
+    -0.08169457115561557,
+    0.9924583611598115
    ],
-   "r0": [
-    -0.1300936053754522,
-    -0.4472876181353563,
-    -0.02459830695805179
-   ],
-   "v0": [
-    0.02136639566801616,
-    -0.006447989743836899,
-    -0.002487863414837162
-   ],
+   "description": "Smallest planet. It rotates three times for every two orbits (a 3:2 spin\u2013orbit resonance).",
    "reference": {
     "a_km": 57909226.54152438,
     "e": 0.20563593,
@@ -74,23 +130,18 @@
    "name": "Venus",
    "kind": "planet",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 7.243452332644118e-10,
    "radiusKm": 6051.8,
    "color": "#e8c27a",
-   "pole": [
-    272.76,
-    67.16
+   "poleVector": [
+    0.018690814168902073,
+    0.010872522861460121,
+    0.999766193523431
    ],
-   "r0": [
-    -0.718302296345389,
-    -0.03265430819980606,
-    0.04101418202684621
-   ],
-   "v0": [
-    0.0007981175157753219,
-    -0.02029521870223381,
-    -0.0003234515157278357
-   ],
+   "description": "Thick CO\u2082 atmosphere and the hottest surface of any planet. It spins backwards.",
    "reference": {
     "a_km": 108209474.53737916,
     "e": 0.00677672,
@@ -107,23 +158,18 @@
    "name": "Earth",
    "kind": "planet",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 8.887692445123493e-10,
    "radiusKm": 6371.0,
    "color": "#4f9df7",
-   "pole": [
-    0.0,
-    90.0
+   "poleVector": [
+    6.123233995736766e-17,
+    0.3977771559319137,
+    0.9174820620691818
    ],
-   "r0": [
-    -0.1771350992727098,
-    0.9672416867665306,
-    -4.085281582511366e-06
-   ],
-   "v0": [
-    -0.01720762506872895,
-    -0.003158782144324866,
-    1.049888594613343e-07
-   ],
+   "description": "Our home, and the only world known to host life.",
    "reference": {
     "a_km": 149598261.1504425,
     "e": 0.01671123,
@@ -140,23 +186,18 @@
    "name": "Mars",
    "kind": "planet",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 9.549548795442433e-11,
    "radiusKm": 3389.9,
    "color": "#e0603a",
-   "pole": [
-    317.68,
-    52.89
+   "poleVector": [
+    0.4461125688373591,
+    -0.05547706486102921,
+    0.8932557703142687
    ],
-   "r0": [
-    1.390715921746351,
-    -0.01341631815101244,
-    -0.03446766277581799
-   ],
-   "v0": [
-    0.000671499502067378,
-    0.01518724809448758,
-    0.0003016517720181207
-   ],
+   "description": "Cold desert planet with the Solar System's tallest volcano, Olympus Mons.",
    "reference": {
     "a_km": 227943822.42757303,
     "e": 0.0933941,
@@ -173,23 +214,18 @@
    "name": "Jupiter",
    "kind": "planet",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 2.8247609193776487e-07,
    "radiusKm": 69911.0,
    "color": "#d9a066",
-   "pole": [
-    268.06,
-    64.5
+   "poleVector": [
+    -0.014574056914845713,
+    -0.035732005505922926,
+    0.9992551329102931
    ],
-   "r0": [
-    4.001177435589426,
-    2.938575782470499,
-    -0.101785283451815
-   ],
-   "v0": [
-    -0.004568326581426814,
-    0.006443254772062298,
-    7.55812555072448e-05
-   ],
+   "description": "Largest planet: more than twice the mass of all the other planets combined.",
    "reference": {
     "a_km": 778340816.6927108,
     "e": 0.04838624,
@@ -206,23 +242,18 @@
    "name": "Saturn",
    "kind": "planet",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 8.457614822010691e-08,
    "radiusKm": 58232.0,
    "color": "#e9d58f",
-   "pole": [
-    40.59,
-    83.54
+   "poleVector": [
+    0.08543804491951783,
+    0.46241433241351704,
+    0.8825380023879379
    ],
-   "r0": [
-    6.406410428378656,
-    6.569988452110556,
-    -0.3690759730763678
-   ],
-   "v0": [
-    -0.004291884614620154,
-    0.003890802016952225,
-    0.0001026524540265903
-   ],
+   "description": "Gas giant with the most prominent ring system. Its average density is below water's.",
    "reference": {
     "a_km": 1426666414.179921,
     "e": 0.05386179,
@@ -239,23 +270,18 @@
    "name": "Uranus",
    "kind": "planet",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 1.2918914905412859e-08,
    "radiusKm": 25362.0,
    "color": "#8fd8e0",
-   "pole": [
-    257.31,
-    -15.18
+   "poleVector": [
+    -0.21201099582187402,
+    -0.9679986588872844,
+    0.13427558990016056
    ],
-   "r0": [
-    14.43185527592405,
-    -13.73432340215935,
-    -0.2381417673271042
-   ],
-   "v0": [
-    0.002678248748170153,
-    0.002672661616957798,
-    -2.478945316896398e-05
-   ],
+   "description": "Ice giant tipped on its side, with an axial tilt of about 98\u00b0.",
    "reference": {
     "a_km": 2870658170.655732,
     "e": 0.04725744,
@@ -272,23 +298,18 @@
    "name": "Neptune",
    "kind": "planet",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 1.5240391370517372e-08,
    "radiusKm": 24624.0,
    "color": "#5a7cf2",
-   "pole": [
-    299.36,
-    43.46
+   "poleVector": [
+    0.35588325685864897,
+    -0.30681030464078324,
+    0.8827312979915862
    ],
-   "r0": [
-    16.81204760586415,
-    -24.99176325272639,
-    0.1272225117089998
-   ],
-   "v0": [
-    0.002578912307546227,
-    0.001776527045566423,
-    -9.601662648562134e-05
-   ],
+   "description": "Outermost planet, found in 1846 by predicting it from its pull on Uranus.",
    "reference": {
     "a_km": 4498396417.009467,
     "e": 0.00859048,
@@ -305,23 +326,18 @@
    "name": "Moon",
    "kind": "moon",
    "parent": "Earth",
+   "around": [
+    "Earth"
+   ],
    "gm": 1.0931894507058453e-11,
    "radiusKm": 1737.4,
    "color": "#cfcfcf",
-   "pole": [
-    269.9949,
-    66.5392
+   "poleVector": [
+    -3.543751262843568e-05,
+    -0.000375399473706739,
+    0.9999999289097063
    ],
-   "r0": [
-    -0.1790843809223965,
-    0.9654035607264573,
-    0.0002383726922995396
-   ],
-   "v0": [
-    -0.01683595459141215,
-    -0.003580960720855671,
-    -6.54055060452872e-06
-   ],
+   "description": "Earth's only natural satellite. Tidally locked: it always shows the same face.",
    "reference": {
     "a_km": 384400.0,
     "e": 0.0554,
@@ -336,23 +352,18 @@
    "name": "Phobos",
    "kind": "moon",
    "parent": "Mars",
+   "around": [
+    "Mars"
+   ],
    "gm": 1.5802059094514843e-18,
    "radiusKm": 11.1,
    "color": "#8a7a6a",
-   "pole": [
-    317.68,
-    52.89
+   "poleVector": [
+    0.4461125688373591,
+    -0.05547706486102921,
+    0.8932557703142687
    ],
-   "r0": [
-    1.390702626250104,
-    -0.01347840141207341,
-    -0.03446393169712405
-   ],
-   "v0": [
-    0.001736026383986056,
-    0.01493051853244315,
-    -0.0002280717247306561
-   ],
+   "description": "Mars's larger moon. It orbits faster than Mars rotates and is slowly spiralling inward.",
    "reference": {
     "a_km": 9375.0,
     "e": 0.015,
@@ -367,23 +378,18 @@
    "name": "Deimos",
    "kind": "moon",
    "parent": "Mars",
+   "around": [
+    "Mars"
+   ],
    "gm": 2.1449951811659766e-19,
    "radiusKm": 6.2,
    "color": "#a39480",
-   "pole": [
-    317.68,
-    52.89
+   "poleVector": [
+    0.4461125688373591,
+    -0.05547706486102921,
+    0.8932557703142687
    ],
-   "r0": [
-    1.390785217119608,
-    -0.01354997873708,
-    -0.03451131676609499
-   ],
-   "v0": [
-    0.001272644413537081,
-    0.01559313192677257,
-    1.307113901024627e-05
-   ],
+   "description": "Mars's small outer moon, about 12 km across.",
    "reference": {
     "a_km": 23457.0,
     "e": 0.0,
@@ -398,23 +404,18 @@
    "name": "Io",
    "kind": "moon",
    "parent": "Jupiter",
+   "around": [
+    "Jupiter"
+   ],
    "gm": 1.3288970922719763e-11,
    "radiusKm": 1821.5,
    "color": "#e8d36a",
-   "pole": [
-    268.06,
-    64.5
+   "poleVector": [
+    -0.014574056914845713,
+    -0.035732005505922926,
+    0.9992551329102931
    ],
-   "r0": [
-    4.003849360226182,
-    2.939439876660755,
-    -0.1017140039875863
-   ],
-   "v0": [
-    -0.007685402099026258,
-    0.01599268259038991,
-    0.000367494174965969
-   ],
+   "description": "The most volcanically active body in the Solar System, heated by Jupiter's tides.",
    "reference": {
     "a_km": 421800.0,
     "e": 0.004,
@@ -429,23 +430,18 @@
    "name": "Europa",
    "kind": "moon",
    "parent": "Jupiter",
+   "around": [
+    "Jupiter"
+   ],
    "gm": 7.141166342164206e-12,
    "radiusKm": 1560.8,
    "color": "#d8c8a8",
-   "pole": [
-    268.06,
-    64.5
+   "poleVector": [
+    -0.014574056914845713,
+    -0.035732005505922926,
+    0.9992551329102931
    ],
-   "r0": [
-    3.99742574800777,
-    2.936195982163546,
-    -0.1019052991816859
-   ],
-   "v0": [
-    -0.0002584906741096614,
-    -0.0003074192517562955,
-    -4.991320102303358e-05
-   ],
+   "description": "An ice shell over a global ocean of liquid water.",
    "reference": {
     "a_km": 671100.0,
     "e": 0.009,
@@ -460,23 +456,18 @@
    "name": "Ganymede",
    "kind": "moon",
    "parent": "Jupiter",
+   "around": [
+    "Jupiter"
+   ],
    "gm": 2.2047145226793024e-11,
    "radiusKm": 2631.2,
    "color": "#a89a8a",
-   "pole": [
-    268.06,
-    64.5
+   "poleVector": [
+    -0.014574056914845713,
+    -0.035732005505922926,
+    0.9992551329102931
    ],
-   "r0": [
-    3.995687082745385,
-    2.933994241161636,
-    -0.1020162876578687
-   ],
-   "v0": [
-    -0.0005326284628775821,
-    0.001627923259712117,
-    -5.74547315155656e-05
-   ],
+   "description": "Largest moon in the Solar System, bigger than Mercury, with its own magnetic field.",
    "reference": {
     "a_km": 1070400.0,
     "e": 0.001,
@@ -491,23 +482,18 @@
    "name": "Callisto",
    "kind": "moon",
    "parent": "Jupiter",
+   "around": [
+    "Jupiter"
+   ],
    "gm": 1.6007825672790947e-11,
    "radiusKm": 2410.3,
    "color": "#7a6e60",
-   "pole": [
-    268.06,
-    64.5
+   "poleVector": [
+    -0.014574056914845713,
+    -0.035732005505922926,
+    0.9992551329102931
    ],
-   "r0": [
-    4.003350459370527,
-    2.950957376038874,
-    -0.1013524245742447
-   ],
-   "v0": [
-    -0.00923085821497132,
-    0.007298447395718147,
-    4.183182394028471e-05
-   ],
+   "description": "Ancient, heavily cratered surface. The outermost Galilean moon.",
    "reference": {
     "a_km": 1882700.0,
     "e": 0.007,
@@ -522,23 +508,18 @@
    "name": "Titan",
    "kind": "moon",
    "parent": "Saturn",
+   "around": [
+    "Saturn"
+   ],
    "gm": 2.0018780702529628e-11,
    "radiusKm": 2575.5,
    "color": "#e0a84a",
-   "pole": [
-    40.59,
-    83.54
+   "poleVector": [
+    0.08543804491951783,
+    0.46241433241351704,
+    0.8825380023879379
    ],
-   "r0": [
-    6.400081441648974,
-    6.575114648279741,
-    -0.3711011355085539
-   ],
-   "v0": [
-    -0.006348732607393291,
-    0.0018814961747935,
-    0.001341596353139901
-   ],
+   "description": "Saturn's largest moon, with a thick nitrogen atmosphere and lakes of liquid methane.",
    "reference": {
     "a_km": 1221900.0,
     "e": 0.029,
@@ -553,23 +534,18 @@
    "name": "Rhea",
    "kind": "moon",
    "parent": "Saturn",
+   "around": [
+    "Saturn"
+   ],
    "gm": 3.432438234809672e-13,
    "radiusKm": 764.5,
    "color": "#c8c4bc",
-   "pole": [
-    40.59,
-    83.54
+   "poleVector": [
+    0.08543804491951783,
+    0.46241433241351704,
+    0.8825380023879379
    ],
-   "r0": [
-    6.402902608546297,
-    6.569978528952419,
-    -0.3687107200168157
-   ],
-   "v0": [
-    -0.004042511436357921,
-    -0.0004443979871984961,
-    0.002362703866901781
-   ],
+   "description": "Saturn's second-largest moon, an icy, cratered world.",
    "reference": {
     "a_km": 527200.0,
     "e": 0.001,
@@ -584,23 +560,18 @@
    "name": "Iapetus",
    "kind": "moon",
    "parent": "Saturn",
+   "around": [
+    "Saturn"
+   ],
    "gm": 2.687264233202947e-13,
    "radiusKm": 734.5,
    "color": "#a08a6a",
-   "pole": [
-    40.59,
-    83.54
+   "poleVector": [
+    0.08543804491951783,
+    0.46241433241351704,
+    0.8825380023879379
    ],
-   "r0": [
-    6.387334132536885,
-    6.556486065284621,
-    -0.3620520969462361
-   ],
-   "v0": [
-    -0.003182542885098956,
-    0.002429947008920949,
-    0.00022564201325329
-   ],
+   "description": "Two-toned moon: one hemisphere is dark, the other bright.",
    "reference": {
     "a_km": 3561700.0,
     "e": 0.028,
@@ -615,23 +586,18 @@
    "name": "Dione",
    "kind": "moon",
    "parent": "Saturn",
+   "around": [
+    "Saturn"
+   ],
    "gm": 1.6302855266749643e-13,
    "radiusKm": 562.5,
    "color": "#d0d0d0",
-   "pole": [
-    40.59,
-    83.54
+   "poleVector": [
+    0.08543804491951783,
+    0.46241433241351704,
+    0.8825380023879379
    ],
-   "r0": [
-    6.407938181631624,
-    6.568158108228976,
-    -0.3682661905323138
-   ],
-   "v0": [
-    0.0002891212290416341,
-    0.006843988279099012,
-    -0.00188973807551771
-   ],
+   "description": "Icy moon with bright ice cliffs, in a 1:2 orbital resonance with Enceladus.",
    "reference": {
     "a_km": 377700.0,
     "e": 0.002,
@@ -646,23 +612,18 @@
    "name": "Titania",
    "kind": "moon",
    "parent": "Uranus",
+   "around": [
+    "Uranus"
+   ],
    "gm": 4.967826677378166e-13,
    "radiusKm": 788.9,
    "color": "#b8aca0",
-   "pole": [
-    257.31,
-    -15.18
+   "poleVector": [
+    -0.21201099582187402,
+    -0.9679986588872844,
+    0.13427558990016056
    ],
-   "r0": [
-    14.43143343167277,
-    -13.73463384170105,
-    -0.2410088299589935
-   ],
-   "v0": [
-    0.0006421869237639543,
-    0.003153727597255178,
-    0.0002175812089628614
-   ],
+   "description": "The largest moon of Uranus.",
    "reference": {
     "a_km": 436298.0,
     "e": 0.002,
@@ -677,23 +638,18 @@
    "name": "Oberon",
    "kind": "moon",
    "parent": "Uranus",
+   "around": [
+    "Uranus"
+   ],
    "gm": 4.578516741170704e-13,
    "radiusKm": 761.4,
    "color": "#9c8c80",
-   "pole": [
-    257.31,
-    -15.18
+   "poleVector": [
+    -0.21201099582187402,
+    -0.9679986588872844,
+    0.13427558990016056
    ],
-   "r0": [
-    14.42810809718893,
-    -13.73362795846001,
-    -0.2389737588957808
-   ],
-   "v0": [
-    0.002346014620800886,
-    0.002993918159852419,
-    0.001735376188004523
-   ],
+   "description": "Outermost of Uranus's major moons, with an old, cratered surface.",
    "reference": {
     "a_km": 583511.0,
     "e": 0.002,
@@ -708,23 +664,18 @@
    "name": "Umbriel",
    "kind": "moon",
    "parent": "Uranus",
+   "around": [
+    "Uranus"
+   ],
    "gm": 1.9041849113469275e-13,
    "radiusKm": 584.7,
    "color": "#76716a",
-   "pole": [
-    257.31,
-    -15.18
+   "poleVector": [
+    -0.21201099582187402,
+    -0.9679986588872844,
+    0.13427558990016056
    ],
-   "r0": [
-    14.43252380364607,
-    -13.73469122348056,
-    -0.239747773260024
-   ],
-   "v0": [
-    0.0002425730884990835,
-    0.003056371900113659,
-    -0.001114118565559067
-   ],
+   "description": "The darkest of Uranus's large moons.",
    "reference": {
     "a_km": 265986.0,
     "e": 0.004,
@@ -739,23 +690,18 @@
    "name": "Ariel",
    "kind": "moon",
    "parent": "Uranus",
+   "around": [
+    "Uranus"
+   ],
    "gm": 1.8602593343521566e-13,
    "radiusKm": 578.9,
    "color": "#c0bcb8",
-   "pole": [
-    257.31,
-    -15.18
+   "poleVector": [
+    -0.21201099582187402,
+    -0.9679986588872844,
+    0.13427558990016056
    ],
-   "r0": [
-    14.43302961038951,
-    -13.73463559789929,
-    -0.2385379858560351
-   ],
-   "v0": [
-    0.001622610371700658,
-    0.00248883726980744,
-    -0.00301582304387464
-   ],
+   "description": "The brightest of Uranus's large moons, with young, fractured terrain.",
    "reference": {
     "a_km": 190929.0,
     "e": 0.001,
@@ -770,23 +716,18 @@
    "name": "Triton",
    "kind": "moon",
    "parent": "Neptune",
+   "around": [
+    "Neptune"
+   ],
    "gm": 3.185150614677434e-12,
    "radiusKm": 1352.6,
    "color": "#d8c0b8",
-   "pole": [
-    299.36,
-    43.46
+   "poleVector": [
+    0.35588325685864897,
+    -0.30681030464078324,
+    0.8827312979915862
    ],
-   "r0": [
-    16.81067260985983,
-    -24.99093395266188,
-    0.1289671941217133
-   ],
-   "v0": [
-    0.004306034704657568,
-    0.003560824144216099,
-    0.000416866737384165
-   ],
+   "description": "Neptune's large moon orbits backwards: probably a captured Kuiper-belt object.",
    "reference": {
     "a_km": 354800.0,
     "e": 0.0,
@@ -801,23 +742,18 @@
    "name": "Proteus",
    "kind": "moon",
    "parent": "Neptune",
+   "around": [
+    "Neptune"
+   ],
    "gm": 5.752689779010624e-15,
    "radiusKm": 208.0,
    "color": "#8a8278",
-   "pole": [
-    299.36,
-    43.46
+   "poleVector": [
+    0.35588325685864897,
+    -0.30681030464078324,
+    0.8827312979915862
    ],
-   "r0": [
-    16.81235544309049,
-    -24.99239167854613,
-    0.1268634511071023
-   ],
-   "v0": [
-    0.006302915490355468,
-    0.004012343790254864,
-    -0.000811752456170323
-   ],
+   "description": "Dark, irregularly shaped moon of Neptune.",
    "reference": {
     "a_km": 117700.0,
     "e": 0.001,
@@ -832,23 +768,18 @@
    "name": "Nereid",
    "kind": "moon",
    "parent": "Neptune",
+   "around": [
+    "Neptune"
+   ],
    "gm": 0.0,
    "radiusKm": 170.0,
    "color": "#a0a0a0",
-   "pole": [
-    299.36,
-    43.46
+   "poleVector": [
+    0.35588325685864897,
+    -0.30681030464078324,
+    0.8827312979915862
    ],
-   "r0": [
-    16.81802205294702,
-    -24.92947775732288,
-    0.1317652686743806
-   ],
-   "v0": [
-    0.002321443016181671,
-    0.00170248418210855,
-    -0.0001157889110367256
-   ],
+   "description": "Neptune moon on one of the most eccentric orbits of any known moon.",
    "reference": {
     "a_km": 5513900.0,
     "e": 0.751,
@@ -863,20 +794,14 @@
    "name": "Pluto",
    "kind": "dwarf",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 2.175096464893358e-12,
    "radiusKm": 1188.3,
    "color": "#d8b48c",
-   "pole": null,
-   "r0": [
-    -9.87535222992358,
-    -27.95879662619036,
-    5.850445916486538
-   ],
-   "v0": [
-    0.003028750846014266,
-    -0.001537786167300815,
-    -0.0007122026507444645
-   ],
+   "poleVector": null,
+   "description": "Dwarf planet in a 3:2 resonance with Neptune. Shown here as the Pluto\u2013Charon barycenter.",
    "reference": {
     "a_km": 5907489617.812936,
     "e": 0.2490209752511699,
@@ -891,20 +816,14 @@
    "name": "Ceres",
    "kind": "dwarf",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 1.3964409168829028e-13,
    "radiusKm": 469.7,
    "color": "#a29d96",
-   "pole": null,
-   "r0": [
-    -2.379327705915647,
-    0.7954860388931395,
-    0.4630055715902157
-   ],
-   "v0": [
-    -0.003584228273182221,
-    -0.01058594861536097,
-    0.000333853619258054
-   ],
+   "poleVector": null,
+   "description": "Largest object in the asteroid belt, visited by NASA's Dawn spacecraft.",
    "reference": {
     "a_km": 413720779.52595985,
     "e": 0.07969229514816586,
@@ -919,20 +838,14 @@
    "name": "Eris",
    "kind": "dwarf",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 0.0,
    "radiusKm": 1163.0,
    "color": "#e8e8e8",
-   "pole": null,
-   "r0": [
-    88.39334192774233,
-    30.76524538911426,
-    -26.0943902751538
-   ],
-   "v0": [
-    -0.0002035772890454625,
-    0.000975590415875169,
-    0.0008689419965069767
-   ],
+   "poleVector": null,
+   "description": "Distant dwarf planet, nearly Pluto's size and more massive.",
    "reference": {
     "a_km": 10147987944.37453,
     "e": 0.4384309887783237,
@@ -947,20 +860,14 @@
    "name": "Haumea",
    "kind": "dwarf",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 0.0,
    "radiusKm": 780.0,
    "color": "#e0e0ea",
-   "pole": null,
-   "r0": [
-    -45.98975416258292,
-    -5.120482285486933,
-    22.38562723851461
-   ],
-   "v0": [
-    0.0004769510293459651,
-    -0.002062523577388229,
-    0.0003680107428292245
-   ],
+   "poleVector": null,
+   "description": "Fast-spinning, elongated dwarf planet with a ring.",
    "reference": {
     "a_km": 6448027455.753029,
     "e": 0.1950257529999959,
@@ -975,20 +882,14 @@
    "name": "Makemake",
    "kind": "dwarf",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 0.0,
    "radiusKm": 715.0,
    "color": "#d89c74",
-   "pole": null,
-   "r0": [
-    -43.5784783265468,
-    11.47834473139828,
-    24.91821564163504
-   ],
-   "v0": [
-    -0.000708784781625203,
-    -0.002107151034091434,
-    0.0001686602957882852
-   ],
+   "poleVector": null,
+   "description": "Bright dwarf planet in the Kuiper belt.",
    "reference": {
     "a_km": 6806498723.432889,
     "e": 0.1603880380334966,
@@ -1003,20 +904,15 @@
    "name": "Gonggong",
    "kind": "dwarf",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 0.0,
    "radiusKm": 615.0,
    "color": "#c46a50",
-   "pole": null,
-   "r0": [
-    70.26654785393092,
-    -44.22638713048728,
-    -7.769081122774201
-   ],
-   "v0": [
-    0.001352009081513185,
-    0.0006419943091645995,
-    0.0006662189113820756
-   ],
+   "poleVector": null,
+   "description": "Large, reddish dwarf planet beyond Neptune.",
+   "status": "Dwarf planet candidate",
    "reference": {
     "a_km": 10032966366.8485,
     "e": 0.5034110348103478,
@@ -1031,20 +927,15 @@
    "name": "Sedna",
    "kind": "dwarf",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 0.0,
    "radiusKm": 500.0,
    "color": "#c8503c",
-   "pole": null,
-   "r0": [
-    61.95077806808445,
-    63.87632758113101,
-    -18.58921559765201
-   ],
-   "v0": [
-    -0.002267794159920438,
-    0.0009021230448037089,
-    0.0001246151421265307
-   ],
+   "poleVector": null,
+   "description": "Detached object whose orbit carries it hundreds of AU from the Sun.",
+   "status": "Dwarf planet candidate",
    "reference": {
     "a_km": 75762893522.3174,
     "e": 0.8495558212603526,
@@ -1059,20 +950,14 @@
    "name": "Vesta",
    "kind": "asteroid",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 3.8548115102522795e-14,
    "radiusKm": 261.4,
    "color": "#b0a898",
-   "pole": null,
-   "r0": [
-    -1.353580437607153,
-    -1.673136657862151,
-    0.2149018113721361
-   ],
-   "v0": [
-    0.009624804330114381,
-    -0.007402735946443642,
-    -0.0009457048767913505
-   ],
+   "poleVector": null,
+   "description": "Second most massive asteroid, visited by NASA's Dawn spacecraft.",
    "reference": {
     "a_km": 353255320.3265392,
     "e": 0.09020374382834395,
@@ -1087,20 +972,14 @@
    "name": "Pallas",
    "kind": "asteroid",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 3.039114794105225e-14,
    "radiusKm": 256.5,
    "color": "#9a9aa0",
-   "pole": null,
-   "r0": [
-    -0.8411384433388419,
-    1.653739426955205,
-    -1.073889494800965
-   ],
-   "v0": [
-    -0.0117375349955921,
-    -0.00412197454692503,
-    0.003817460329256512
-   ],
+   "poleVector": null,
+   "description": "Large main-belt asteroid on a steeply inclined orbit.",
    "reference": {
     "a_km": 414320130.7843597,
     "e": 0.2307000995648547,
@@ -1115,20 +994,14 @@
    "name": "Hygiea",
    "kind": "asteroid",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 1.5608073043827275e-14,
    "radiusKm": 203.6,
    "color": "#7a7a7a",
-   "pole": null,
-   "r0": [
-    -2.374062486038638,
-    -1.463570769967126,
-    -0.1781685951459966
-   ],
-   "v0": [
-    0.006109725584714315,
-    -0.00894932294102989,
-    0.0002567731873697293
-   ],
+   "poleVector": null,
+   "description": "Fourth-largest asteroid; it may be round enough to count as a dwarf planet.",
    "reference": {
     "a_km": 471379006.1119591,
     "e": 0.1067092741240963,
@@ -1143,20 +1016,14 @@
    "name": "Eros",
    "kind": "asteroid",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 9.951261427800161e-19,
    "radiusKm": 8.4,
    "color": "#c09060",
-   "pole": null,
-   "r0": [
-    -1.197012153973655,
-    -0.5612812404290187,
-    -0.2495595283241241
-   ],
-   "v0": [
-    0.003594899375829884,
-    -0.01493154495450738,
-    -0.001046952125992474
-   ],
+   "poleVector": null,
+   "description": "Near-Earth asteroid; the first to be orbited and landed on (NEAR Shoemaker, 2001).",
    "reference": {
     "a_km": 218150154.98897487,
     "e": 0.2228779627700761,
@@ -1171,20 +1038,14 @@
    "name": "Bennu",
    "kind": "asteroid",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 1.0904245773361844e-23,
    "radiusKm": 0.245,
    "color": "#6a6a6a",
-   "pole": null,
-   "r0": [
-    -0.4824800176051853,
-    0.8266609041452084,
-    0.0891309799520526
-   ],
-   "v0": [
-    -0.01744071645014861,
-    -0.006993292605803212,
-    -0.0006676613128767211
-   ],
+   "poleVector": null,
+   "description": "Near-Earth asteroid sampled by NASA's OSIRIS-REx in 2020.",
    "reference": {
     "a_km": 168505699.04945242,
     "e": 0.2037450762416414,
@@ -1199,20 +1060,14 @@
    "name": "Apophis",
    "kind": "asteroid",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 0.0,
    "radiusKm": 0.17,
    "color": "#a07860",
-   "pole": null,
-   "r0": [
-    -1.037925696095382,
-    -0.145797768477064,
-    -0.01749114057492798
-   ],
-   "v0": [
-    0.004227374301983514,
-    -0.01500252949312192,
-    0.0008962816743008331
-   ],
+   "poleVector": null,
+   "description": "Will pass about 32,000 km above Earth's surface on 13 April 2029.",
    "reference": {
     "a_km": 137982975.4368576,
     "e": 0.1911492279663492,
@@ -1227,20 +1082,14 @@
    "name": "Halley",
    "kind": "comet",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 0.0,
    "radiusKm": 5.5,
    "color": "#8fe0ff",
-   "pole": null,
-   "r0": [
-    -17.38599346385816,
-    16.9791761108223,
-    -7.577986613535686
-   ],
-   "v0": [
-    -0.001207566068391474,
-    0.002191260405496591,
-    -0.0006912393771945848
-   ],
+   "poleVector": null,
+   "description": "The famous periodic comet, returning about every 76 years.",
    "reference": {
     "a_km": 2672576135.098953,
     "e": 0.9673026906395257,
@@ -1255,20 +1104,14 @@
    "name": "1I/\u02bbOumuamua",
    "kind": "interstellar",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 0.0,
    "radiusKm": 0.05,
    "color": "#e09a72",
-   "pole": null,
-   "r0": [
-    13.41072068316744,
-    -55.11951492355872,
-    86.55246248805295
-   ],
-   "v0": [
-    -0.002118910525918585,
-    0.008180983166666371,
-    -0.01291434074236113
-   ],
+   "poleVector": null,
+   "description": "First known interstellar object, found by Pan-STARRS in October 2017, after its closest approach to the Sun. Only about 100 m across and very elongated or flat. It sped up slightly as it left without showing a visible coma; the cause is still debated.",
    "reference": {
     "a_km": -190340103.90701643,
     "e": 1.201133796102373,
@@ -1286,20 +1129,14 @@
    "name": "2I/Borisov",
    "kind": "interstellar",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 0.0,
    "radiusKm": 0.4,
    "color": "#9fd0ff",
-   "pole": null,
-   "r0": [
-    57.36494270782434,
-    84.48438520662063,
-    94.0765165698465
-   ],
-   "v0": [
-    -0.008021274621469308,
-    -0.01115975065038701,
-    -0.01276575520754894
-   ],
+   "poleVector": null,
+   "description": "First interstellar comet, discovered by amateur astronomer Gennadiy Borisov in August 2019. Its coma was unusually rich in carbon monoxide.",
    "reference": {
     "a_km": -127381428.29453178,
     "e": 3.356475782676596,
@@ -1317,20 +1154,14 @@
    "name": "3I/ATLAS",
    "kind": "interstellar",
    "parent": null,
+   "around": [
+    "Sun"
+   ],
    "gm": 0.0,
    "radiusKm": 1.0,
    "color": "#a8f0b8",
-   "pole": null,
-   "r0": [
-    125.3944835991716,
-    -290.994347741323,
-    13.06939588432978
-   ],
-   "v0": [
-    -0.01340860972174305,
-    0.0306866022117047,
-    -0.001368205988830818
-   ],
+   "poleVector": null,
+   "description": "Third interstellar object, found by the ATLAS survey on 1 July 2025: an active comet on the fastest interstellar path yet seen, probably older than the Solar System.",
    "reference": {
     "a_km": -39476412.95965383,
     "e": 6.123467394525528,
@@ -2340,9 +2171,9 @@
    "j2": 0.0034084,
    "radius": 0.00016861871015922154,
    "pole": [
-    0.35588325685864897,
-    -0.30681030464078324,
-    0.8827312979915862
+    0.355883256858649,
+    -0.3068103046407833,
+    0.8827312979915863
    ],
    "minPeriod": 1.122842386682377
   }

@@ -1,11 +1,13 @@
 import "./style.css";
 
-import { ellipsePoints, hyperbolaPoints, osculatingEllipse } from "./physics/kepler";
-import { SceneView, type ViewName } from "./render/scene";
+import {
+  eccentricAnomaly, ellipsePoints, hyperbolaPoints, osculatingEllipse,
+} from "./physics/kepler";
+import { SceneView } from "./render/scene";
 import { InfoPanel } from "./ui/infoPanel";
 import {
-  KINDS, SolarSystemSim, formatUtc, nowJdTdb, type Kind, type SolarData,
-} from "./sim/solarSystem";
+  KINDS, SystemSim, formatUtc, nowJdTdb, type Kind, type SystemData, type SystemEntry,
+} from "./sim/system";
 
 // ------------------------------------------------------------------ helpers
 
@@ -43,19 +45,39 @@ function formatSpeed(daysPerSec: number): string {
 
 // --------------------------------------------------------------------- boot
 
-const data: SolarData = await fetch(`${import.meta.env.BASE_URL}data/solar_system.json`)
-  .then((r) => r.json());
-const model = new SolarSystemSim(data);
-const view = new SceneView($("app"), model.bodies);
+// Which system: ?system=<id> in the URL, else the first in the index.
+const DATA_URL = `${import.meta.env.BASE_URL}data/`;
+const systems: SystemEntry[] = await fetch(`${DATA_URL}systems.json`).then((r) => r.json());
+const requested = new URLSearchParams(location.search).get("system");
+const entry = systems.find((s) => s.id === requested) ?? systems[0];
+const data: SystemData = await fetch(`${DATA_URL}systems/${entry.id}.json`).then((r) => r.json());
+
+const systemSelect = $<HTMLSelectElement>("system");
+for (const s of systems) systemSelect.add(new Option(s.name, s.id, false, s.id === entry.id));
+// Switching reloads the page with the new ?system= (each system builds its own scene).
+systemSelect.onchange = () => {
+  const url = new URL(location.href);
+  url.searchParams.set("system", systemSelect.value);
+  location.assign(url);
+};
+$("title").textContent = data.name;
+$("subtitle").textContent = data.subtitle;
+$("credits").innerHTML = data.credits;
+document.title = `${data.name} · N-body`;
+
+const model = new SystemSim(data);
+const view = new SceneView($("app"), model.bodies, { up: data.up, extentAu: data.extentAu });
+const indexOf = (name: string | null) =>
+  name === null ? -1 : model.bodies.findIndex((b) => b.name === name);
 
 const state = {
   playing: true,
   direction: 1 as 1 | -1,
-  speed: DEFAULT_SPEED,
+  speed: data.defaultSpeed ?? DEFAULT_SPEED,
   /** Live: locked to the current UTC time (set by "Today", cleared by any manual change). */
   live: false,
   zScale: 1,
-  focus: 0, // body index to follow (0 = Sun)
+  focus: indexOf(data.defaultFocus), // body index to follow (-1 = the display origin)
 };
 
 const positions = model.bodies.map(() => new Float64Array(3));
@@ -66,24 +88,25 @@ function readPositions(): void {
   model.bodies.forEach((_, i) => model.position(i, positions[i]));
 }
 
-/** Interstellar paths are drawn out to at least this distance from the Sun [AU]. */
+/** Interstellar paths are drawn out to at least this distance from their star [AU]. */
 const HYPERBOLA_MIN_EXTENT_AU = 100;
 
-/** Osculating orbit of every body around its focus (Sun, or the host planet for moons). */
+/** Osculating orbit of every body around what it orbits (star, planet, or barycenter of several). */
 function updateOrbits(): void {
   for (const b of model.bodies) {
-    if (b.focus < 0) continue;
-    model.relativeState(b.index, relPos, relVel);
+    if (!b.around.length) continue;
+    model.orbitState(b.index, relPos, relVel);
     const el = osculatingEllipse(relPos, relVel, b.mu);
     if (b.kind === "interstellar") {
       // Open hyperbola, drawn out to well beyond the object's current distance.
       if (!(el.e > 1)) continue;
       const rMax = Math.max(HYPERBOLA_MIN_EXTENT_AU, 1.25 * Math.hypot(relPos[0], relPos[1], relPos[2]));
-      view.setOrbit(b.index, hyperbolaPoints(el, 360, rMax), -el.a, state.zScale);
+      view.setOrbit(b.index, hyperbolaPoints(el, 360, rMax), -el.a, state.zScale, relPos);
       continue;
     }
     if (!(el.e < 1)) continue; // unbound for the moment (not expected); keep the last ellipse
-    view.setOrbit(b.index, ellipsePoints(el, 360), el.a, state.zScale);
+    const points = ellipsePoints(el, 360, undefined, eccentricAnomaly(el, relPos));
+    view.setOrbit(b.index, points, el.a, state.zScale, relPos);
   }
 }
 
@@ -150,15 +173,21 @@ document.querySelectorAll<HTMLButtonElement>("#speed-presets button").forEach((b
   b.onclick = manual(() => setSpeed(Number(b.dataset.days)));
 });
 
-document.querySelectorAll<HTMLButtonElement>("#views button").forEach((b) => {
+const viewButtons = data.views.map((preset, k) => {
+  const b = document.createElement("button");
+  b.textContent = preset.label;
+  b.classList.toggle("active", k === 0);
   b.onclick = () => {
-    document.querySelectorAll("#views button").forEach((x) => x.classList.remove("active"));
-    b.classList.add("active");
-    view.setView(b.dataset.view as ViewName);
+    viewButtons.forEach((x) => x.classList.toggle("active", x === b));
+    if (preset.target !== null) setFocus(indexOf(preset.target));
+    view.setView(preset);
   };
+  $("views").appendChild(b);
+  return b;
 });
 
 const focusSelect = $<HTMLSelectElement>("focus");
+if (data.origin.length > 1) focusSelect.add(new Option(data.originLabel, "-1"));
 const GROUP_LABELS: Record<Kind, string> = {
   star: "Star", planet: "Planets", moon: "Moons", dwarf: "Dwarf planets", asteroid: "Asteroids",
   comet: "Comets", interstellar: "Interstellar objects",
@@ -183,7 +212,7 @@ function setFocus(index: number): void {
 }
 focusSelect.onchange = () => setFocus(Number(focusSelect.value));
 
-const info = new InfoPanel(model, {
+const info = new InfoPanel(model, data.physicalSource, {
   onFollow: (i) => setFocus(i),
   onClose: () => view.setSelected(null),
 });
@@ -193,6 +222,8 @@ view.onSelect = (i) => {
   view.setSelected(i);
 };
 view.setFocusBody(state.focus);
+focusSelect.value = String(state.focus);
+view.setView(data.views[0], true);
 
 function bindSlider(id: string, apply: (v: number) => void, format: (v: number) => string) {
   const input = $<HTMLInputElement>(id);
@@ -220,10 +251,30 @@ const bindToggle = (id: string, apply: (v: boolean) => void) => {
 };
 bindToggle("show-labels", (v) => view.setLabelsVisible(v));
 bindToggle("show-orbits", (v) => view.setOrbitsVisible(v));
-bindToggle("spread-moons", (v) => view.setSpreadMoons(v));
-for (const kind of ["moon", "dwarf", "asteroid", "comet", "interstellar"] as Kind[]) {
+// Show/hide toggles for the kinds of small body this system has.
+const TOGGLE_LABELS: Partial<Record<Kind, string>> = {
+  moon: "Moons", dwarf: "Dwarf planets", asteroid: "Asteroids", comet: "Comets",
+  interstellar: "Interstellar",
+};
+const spreadRow = $("spread-moons-row");
+for (const kind of KINDS) {
+  const text = TOGGLE_LABELS[kind];
+  if (!text || !model.bodies.some((b) => b.kind === kind)) continue;
+  const label = document.createElement("label");
+  label.innerHTML = `<input type="checkbox" id="show-${kind}" checked /> ${text}`;
+  spreadRow.before(label);
   bindToggle(`show-${kind}`, (v) => view.setKindVisible(kind, v));
 }
+// "Spread moons" / "Spread planets": names the kinds of satellite this system has.
+const satelliteKinds = [...new Set(model.bodies.filter((b) => b.satellite).map((b) => b.kind))];
+const spreadNames = satelliteKinds.map((k) => (k === "moon" ? "moons" : `${k}s`));
+const binary = model.bodies.some((b) => b.kind === "star" && b.around.length === 1 &&
+  model.bodies[b.around[0]].kind === "star");
+if (binary) spreadNames.push("binary stars");
+spreadRow.hidden = spreadNames.length === 0;
+spreadRow.lastChild!.textContent = ` Spread ${spreadNames.join(" & ")} (zoomed out)`;
+bindToggle("spread-moons", (v) => view.setSpreadMoons(v));
+$("zscale-row").hidden = !data.zExaggeration;
 
 $("panel-toggle").onclick = () => $("panel").classList.toggle("collapsed");
 
@@ -274,10 +325,10 @@ const liveEl = $("live");
 const statEnergy = $("stat-energy");
 const statDt = $("stat-dt");
 const statSteps = $("stat-steps");
-const statMoonSteps = $("stat-moon-steps");
+const statInnerSteps = $("stat-inner-steps");
 const limitedEl = $("speed-limited");
 
-setSpeed(DEFAULT_SPEED);
+setSpeed(data.defaultSpeed ?? DEFAULT_SPEED);
 setPlaying(true);
 setDirection(1);
 reset();
@@ -289,7 +340,7 @@ function tick(now: number): void {
   const realDt = Math.min((now - last) / 1000, 0.1);
   last = now;
 
-  let result = { steps: 0, dt: 0, moonSteps: 0, limited: false };
+  let result = { steps: 0, dt: 0, innerSteps: 0, limited: false };
   let syncing = false;
   if (state.live) {
     // Track the wall clock exactly (also catches up after the tab was asleep).
@@ -313,7 +364,7 @@ function tick(now: number): void {
     statEnergy.textContent = model.energyDrift().toExponential(1);
     statDt.textContent = state.playing || state.live ? formatStep(result.dt) : "–";
     statSteps.textContent = String(result.steps);
-    statMoonSteps.textContent = state.playing ? String(result.moonSteps) : "–";
+    statInnerSteps.textContent = state.playing ? String(result.innerSteps) : "–";
     limitedEl.hidden = !result.limited;
   }
 

@@ -1,0 +1,426 @@
+{
+ "id": "trappist1",
+ "name": "TRAPPIST-1",
+ "order": 3,
+ "subtitle": "Seven Earth-sized planets in a resonant chain around an ultracool dwarf",
+ "credits": "Masses, orbits and radii: Agol et al. 2021 (PSJ 2, 1), from 447 transit times measured by Spitzer, K2, Hubble and ground-based telescopes.",
+ "physicalSource": "Agol et al. 2021 (planet masses from transit-timing variations)",
+ "frame": "sky frame: x = west, y = north, z = toward the Sun; orbits edge-on, orientation on the sky unknown",
+ "extentAu": 0.3,
+ "origin": [
+  "TRAPPIST-1"
+ ],
+ "defaultFocus": "TRAPPIST-1",
+ "originLabel": "TRAPPIST-1",
+ "up": [
+  0,
+  1,
+  0
+ ],
+ "zExaggeration": false,
+ "defaultSpeed": 1.0,
+ "views": [
+  {
+   "label": "Oblique",
+   "direction": [
+    0.35,
+    0.55,
+    0.76
+   ],
+   "distance": 0.14,
+   "target": null
+  },
+  {
+   "label": "Top-down",
+   "direction": [
+    0,
+    0.995,
+    0.1
+   ],
+   "distance": 0.17,
+   "target": null
+  },
+  {
+   "label": "From Earth",
+   "direction": [
+    0,
+    0,
+    1
+   ],
+   "distance": 0.15,
+   "target": null
+  }
+ ],
+ "cLight": 0.0,
+ "integrator": {
+  "dt": 0.01,
+  "maxDt": 0.04,
+  "stepsPerInnerOrbit": 320
+ },
+ "units": {
+  "length": "AU",
+  "time": "day (TDB)",
+  "gm": "AU^3/day^2"
+ },
+ "epoch_jd_tdb": 2457257.93115525,
+ "bodies": [
+  {
+   "name": "TRAPPIST-1",
+   "kind": "star",
+   "parent": null,
+   "around": [],
+   "gm": 2.6572916295648588e-05,
+   "radiusKm": 82927.44,
+   "color": "#ff9a5a",
+   "poleVector": null,
+   "description": "An ultracool red dwarf about 40 light-years away, in Aquarius: 9% of the Sun's mass, slightly larger than Jupiter, and 1/1800 as luminous. The TRAPPIST telescope found its first planets in 2016; Spitzer revealed seven in 2017."
+  },
+  {
+   "name": "TRAPPIST-1 b",
+   "kind": "planet",
+   "parent": null,
+   "around": [
+    "TRAPPIST-1"
+   ],
+   "gm": 1.2220329615581846e-09,
+   "radiusKm": 7117.959600000001,
+   "color": "#c98f6b",
+   "poleVector": null,
+   "description": "The innermost planet: a year of 1.5 days and 4 times the sunlight Earth receives. Webb's measurements of its dayside heat (2023) suggest bare rock with little or no atmosphere, though that is still debated.",
+   "status": "Exoplanet",
+   "notes": "Masses come from transit-timing variations: each planet's pull makes its neighbours' transits come minutes early or late. Adjacent planets have period ratios close to 8:5, 5:3, 3:2, 3:2, 4:3 and 3:2, and every three neighbours are locked in a three-body resonance. All seven orbits are edge-on and in one plane, as in the published model.",
+   "reference": {
+    "a_km": 1726237.8627261652,
+    "e": 0.0068062257114300225,
+    "i_deg": 89.728,
+    "i_ref": "sky",
+    "period_d": 1.5108213441174134,
+    "epoch": "2015",
+    "source": "Agol et al. 2021 (PSJ 2, 1): best-fit transit-timing model; inclination from the photodynamic fit"
+   }
+  },
+  {
+   "name": "TRAPPIST-1 c",
+   "kind": "planet",
+   "parent": null,
+   "around": [
+    "TRAPPIST-1"
+   ],
+   "gm": 1.1707713755412546e-09,
+   "radiusKm": 6996.7757,
+   "color": "#b8a088",
+   "poleVector": null,
+   "description": "A 2.4-day orbit and twice Earth's sunlight. Webb rules out a thick, Venus-like carbon dioxide atmosphere (Zieba et al. 2023).",
+   "status": "Exoplanet",
+   "notes": "Masses come from transit-timing variations: each planet's pull makes its neighbours' transits come minutes early or late. Adjacent planets have period ratios close to 8:5, 5:3, 3:2, 3:2, 4:3 and 3:2, and every three neighbours are locked in a three-body resonance. All seven orbits are edge-on and in one plane, as in the published model.",
+   "reference": {
+    "a_km": 2364477.230521538,
+    "e": 0.0018406443833468328,
+    "i_deg": 89.778,
+    "i_ref": "sky",
+    "period_d": 2.421950583840937,
+    "epoch": "2015",
+    "source": "Agol et al. 2021 (PSJ 2, 1): best-fit transit-timing model; inclination from the photodynamic fit"
+   }
+  },
+  {
+   "name": "TRAPPIST-1 d",
+   "kind": "planet",
+   "parent": null,
+   "around": [
+    "TRAPPIST-1"
+   ],
+   "gm": 3.4681528282413757e-10,
+   "radiusKm": 5025.942800000001,
+   "color": "#9fa7a3",
+   "poleVector": null,
+   "description": "About 40% of Earth's mass. It receives about as much sunlight as Earth, at the inner edge of the zone where liquid water could exist on the surface.",
+   "status": "Exoplanet",
+   "notes": "Masses come from transit-timing variations: each planet's pull makes its neighbours' transits come minutes early or late. Adjacent planets have period ratios close to 8:5, 5:3, 3:2, 3:2, 4:3 and 3:2, and every three neighbours are locked in a three-body resonance. All seven orbits are edge-on and in one plane, as in the published model.",
+   "reference": {
+    "a_km": 3330679.217336644,
+    "e": 0.00737080634379989,
+    "i_deg": 89.896,
+    "i_ref": "sky",
+    "period_d": 4.049193371169735,
+    "epoch": "2015",
+    "source": "Agol et al. 2021 (PSJ 2, 1): best-fit transit-timing model; inclination from the photodynamic fit"
+   }
+  },
+  {
+   "name": "TRAPPIST-1 e",
+   "kind": "planet",
+   "parent": null,
+   "around": [
+    "TRAPPIST-1"
+   ],
+   "gm": 6.258197519103529e-10,
+   "radiusKm": 5867.852000000001,
+   "color": "#7fa0b8",
+   "poleVector": null,
+   "description": "Two-thirds of Earth's sunlight, in the zone where liquid water could exist on the surface: often called the most Earth-like of the seven in temperature.",
+   "status": "Exoplanet",
+   "notes": "Masses come from transit-timing variations: each planet's pull makes its neighbours' transits come minutes early or late. Adjacent planets have period ratios close to 8:5, 5:3, 3:2, 3:2, 4:3 and 3:2, and every three neighbours are locked in a three-body resonance. All seven orbits are edge-on and in one plane, as in the published model.",
+   "reference": {
+    "a_km": 4377474.675093455,
+    "e": 0.00508366803084321,
+    "i_deg": 89.793,
+    "i_ref": "sky",
+    "period_d": 6.101020579535407,
+    "epoch": "2015",
+    "source": "Agol et al. 2021 (PSJ 2, 1): best-fit transit-timing model; inclination from the photodynamic fit"
+   }
+  },
+  {
+   "name": "TRAPPIST-1 f",
+   "kind": "planet",
+   "parent": null,
+   "around": [
+    "TRAPPIST-1"
+   ],
+   "gm": 9.280673451721808e-10,
+   "radiusKm": 6665.1145,
+   "color": "#8fb0c8",
+   "poleVector": null,
+   "description": "In the zone where liquid water could exist on the surface, with 37% of Earth's sunlight.",
+   "status": "Exoplanet",
+   "notes": "Masses come from transit-timing variations: each planet's pull makes its neighbours' transits come minutes early or late. Adjacent planets have period ratios close to 8:5, 5:3, 3:2, 3:2, 4:3 and 3:2, and every three neighbours are locked in a three-body resonance. All seven orbits are edge-on and in one plane, as in the published model.",
+   "reference": {
+    "a_km": 5759525.579121182,
+    "e": 0.009583390141282832,
+    "i_deg": 89.74,
+    "i_ref": "sky",
+    "period_d": 9.207561404953193,
+    "epoch": "2015",
+    "source": "Agol et al. 2021 (PSJ 2, 1): best-fit transit-timing model; inclination from the photodynamic fit"
+   }
+  },
+  {
+   "name": "TRAPPIST-1 g",
+   "kind": "planet",
+   "parent": null,
+   "around": [
+    "TRAPPIST-1"
+   ],
+   "gm": 1.173858015595957e-09,
+   "radiusKm": 7200.874900000001,
+   "color": "#a0b6c9",
+   "poleVector": null,
+   "description": "The largest of the seven (13% wider than Earth), with a quarter of Earth's sunlight, near the outer edge of the zone where liquid water could exist.",
+   "status": "Exoplanet",
+   "notes": "Masses come from transit-timing variations: each planet's pull makes its neighbours' transits come minutes early or late. Adjacent planets have period ratios close to 8:5, 5:3, 3:2, 3:2, 4:3 and 3:2, and every three neighbours are locked in a three-body resonance. All seven orbits are edge-on and in one plane, as in the published model.",
+   "reference": {
+    "a_km": 7005825.763259522,
+    "e": 0.0033213540138201363,
+    "i_deg": 89.742,
+    "i_ref": "sky",
+    "period_d": 12.352405680384926,
+    "epoch": "2015",
+    "source": "Agol et al. 2021 (PSJ 2, 1): best-fit transit-timing model; inclination from the photodynamic fit"
+   }
+  },
+  {
+   "name": "TRAPPIST-1 h",
+   "kind": "planet",
+   "parent": null,
+   "around": [
+    "TRAPPIST-1"
+   ],
+   "gm": 2.904699082651587e-10,
+   "radiusKm": 4815.4655,
+   "color": "#b9c2cc",
+   "poleVector": null,
+   "description": "The outermost known planet: an 18.8-day orbit, 14% of Earth's sunlight. Its period was predicted from the resonant chain before the K2 mission confirmed it (Luger et al. 2017).",
+   "status": "Exoplanet",
+   "notes": "Masses come from transit-timing variations: each planet's pull makes its neighbours' transits come minutes early or late. Adjacent planets have period ratios close to 8:5, 5:3, 3:2, 3:2, 4:3 and 3:2, and every three neighbours are locked in a three-body resonance. All seven orbits are edge-on and in one plane, as in the published model.",
+   "reference": {
+    "a_km": 9260666.720841346,
+    "e": 0.004448130938605456,
+    "i_deg": 89.805,
+    "i_ref": "sky",
+    "period_d": 18.772977044536184,
+    "epoch": "2015",
+    "source": "Agol et al. 2021 (PSJ 2, 1): best-fit transit-timing model; inclination from the photodynamic fit"
+   }
+  }
+ ],
+ "snapshots": [
+  {
+   "epoch_jd_tdb": 2457257.93115525,
+   "epoch_iso": "2015-08-23T10:20:51.814",
+   "r": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.011596153007726073,
+     0.0,
+     8.01399717391314e-05
+    ],
+    [
+     -0.015648162626863416,
+     0.0,
+     -0.002064089199255388
+    ],
+    [
+     0.0217365526225407,
+     0.0,
+     0.005508173891853183
+    ],
+    [
+     0.003124250703163437,
+     0.0,
+     0.028969805466160594
+    ],
+    [
+     0.021279361677117914,
+     0.0,
+     0.03232143601430014
+    ],
+    [
+     0.005129112292713322,
+     0.0,
+     0.04661542065859445
+    ],
+    [
+     0.02256110013075345,
+     0.0,
+     -0.05773670574567142
+    ]
+   ],
+   "v": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.00010747309148106867,
+     0.0,
+     -0.047751438264811305
+    ],
+    [
+     -0.005419743393520507,
+     0.0,
+     0.04069895895052425
+    ],
+    [
+     0.008364731509660868,
+     0.0,
+     -0.03326788637805145
+    ],
+    [
+     0.030081494497490237,
+     0.0,
+     -0.003329033483730461
+    ],
+    [
+     0.021950271124067614,
+     0.0,
+     -0.01419740712989271
+    ],
+    [
+     0.02364186895667866,
+     0.0,
+     -0.0026752729407693763
+    ],
+    [
+     -0.01930278397943539,
+     0.0,
+     -0.007450109100639383
+    ]
+   ]
+  },
+  {
+   "epoch_jd_tdb": 2461314.5,
+   "epoch_iso": "2026-10-01T00:00:00.000",
+   "r": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.01020533063884227,
+     0.0,
+     0.005501895169808003
+    ],
+    [
+     -0.01573362838453342,
+     0.0,
+     -0.0008984057745926524
+    ],
+    [
+     -0.007443603907599933,
+     0.0,
+     0.0210567672947656
+    ],
+    [
+     0.014484327907036406,
+     0.0,
+     0.025426885303575068
+    ],
+    [
+     -0.03622206258977983,
+     0.0,
+     -0.012684132469135042
+    ],
+    [
+     0.028278553951195756,
+     0.0,
+     -0.037596423230656505
+    ],
+    [
+     -0.033961627962641704,
+     0.0,
+     -0.05148912617902047
+    ]
+   ],
+   "v": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.02275786069928193,
+     0.0,
+     -0.041990788444792725
+    ],
+    [
+     -0.0025059051722985406,
+     0.0,
+     0.04104549196838727
+    ],
+    [
+     0.03247880056554226,
+     0.0,
+     0.011474198548213093
+    ],
+    [
+     0.02632481863421335,
+     0.0,
+     -0.014667400928223828
+    ],
+    [
+     -0.008894689999938742,
+     0.0,
+     0.024807805442144334
+    ],
+    [
+     -0.018934232533295264,
+     0.0,
+     -0.014279352593909375
+    ],
+    [
+     -0.017353064285809135,
+     0.0,
+     0.011460423952223991
+    ]
+   ]
+  }
+ ],
+ "groups": []
+}

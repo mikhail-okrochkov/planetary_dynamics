@@ -1,0 +1,172 @@
+{
+ "id": "sirius",
+ "name": "Sirius",
+ "order": 2,
+ "subtitle": "The brightest star in the night sky and its white-dwarf companion",
+ "credits": "Orbit, masses and radii: Bond et al. 2017 (ApJ 840, 70), from Hubble and ground-based astrometry.",
+ "physicalSource": "Bond et al. 2017 (dynamical masses; radius of A from Davis et al. 2011)",
+ "frame": "sky frame: x = west, y = north, z = toward the Sun; origin at the barycenter",
+ "extentAu": 100,
+ "origin": [
+  "Sirius A",
+  "Sirius B"
+ ],
+ "defaultFocus": null,
+ "originLabel": "Sirius A+B (barycenter)",
+ "up": [
+  0,
+  1,
+  0
+ ],
+ "zExaggeration": false,
+ "views": [
+  {
+   "label": "From Earth",
+   "direction": [
+    0,
+    0,
+    1
+   ],
+   "distance": 75,
+   "target": null
+  },
+  {
+   "label": "Face-on",
+   "direction": [
+    -0.4848,
+    -0.4916,
+    -0.7234
+   ],
+   "distance": 75,
+   "target": null
+  },
+  {
+   "label": "Sirius B close up",
+   "direction": [
+    0.3,
+    0.35,
+    0.89
+   ],
+   "distance": 0.0004,
+   "target": "Sirius B"
+  }
+ ],
+ "cLight": 0.0,
+ "integrator": {
+  "dt": 1.0,
+  "maxDt": 8.0,
+  "stepsPerInnerOrbit": 320
+ },
+ "units": {
+  "length": "AU",
+  "time": "day (TDB)",
+  "gm": "AU^3/day^2"
+ },
+ "epoch_jd_tdb": 2451545.0,
+ "bodies": [
+  {
+   "name": "Sirius A",
+   "kind": "star",
+   "parent": null,
+   "around": [
+    "Sirius B"
+   ],
+   "gm": 0.0006104947095452556,
+   "radiusKm": 1192708.0799999998,
+   "color": "#dfe8ff",
+   "poleVector": null,
+   "description": "The brightest star in our night sky, 8.6 light-years away: a hot, white main-sequence star (spectral type A1 V) about twice the Sun's mass and some 25 times as luminous.",
+   "reference": {
+    "a_km": 2959463603.6051464,
+    "e": 0.59142,
+    "i_deg": 136.336,
+    "i_ref": "sky",
+    "period_d": 18309.3981,
+    "epoch": "J2000",
+    "source": "Bond et al. 2017 (ApJ 840, 70), Table 4"
+   }
+  },
+  {
+   "name": "Sirius B",
+   "kind": "star",
+   "parent": null,
+   "around": [
+    "Sirius A"
+   ],
+   "gm": 0.0003012523578851528,
+   "radiusKm": 5633.7786,
+   "color": "#b4c8ff",
+   "poleVector": null,
+   "description": "A white dwarf: the exposed core of a star that has finished burning its fuel, with about the Sun's mass packed into a ball slightly smaller than the Earth. Friedrich Bessel deduced it in 1844 from the wobble of Sirius A; Alvan Graham Clark first saw it in 1862.",
+   "notes": "Its radius (0.008098 R\u2609, 5,630 km) comes from Hubble spectra. With its mass, that makes a teaspoon of it weigh about 13 tonnes, and gravity at its surface about 430,000 times Earth's (values below).",
+   "reference": {
+    "a_km": 2959463603.6051464,
+    "e": 0.59142,
+    "i_deg": 136.336,
+    "i_ref": "sky",
+    "period_d": 18309.3981,
+    "epoch": "J2000",
+    "source": "Bond et al. 2017 (ApJ 840, 70), Table 4"
+   }
+  }
+ ],
+ "snapshots": [
+  {
+   "epoch_jd_tdb": 2451545.0,
+   "epoch_iso": "2000-01-01T12:00:00.000",
+   "r": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     -5.669329074361588,
+     -10.31598144867268,
+     10.809738726851005
+    ]
+   ],
+   "v": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     -0.007084815479681466,
+     0.0009268353384622422,
+     0.004118027459229227
+    ]
+   ]
+  },
+  {
+   "epoch_jd_tdb": 2461314.5,
+   "epoch_iso": "2026-10-01T00:00:00.000",
+   "r": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     -24.089551796086248,
+     16.524571017083964,
+     4.913949706768098
+    ]
+   ],
+   "v": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.002356713781973578,
+     0.0016354673454900268,
+     -0.0026907650672053918
+    ]
+   ]
+  }
+ ],
+ "groups": []
+}

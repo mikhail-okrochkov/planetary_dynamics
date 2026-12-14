@@ -1,5 +1,5 @@
 [project]
-name = "astronomy"
+name = "planetary-dynamics"
 version = "0.1.0"
 description = "Astronomical simulations, built to be correct and good-looking enough to write about."
 readme = "CLAUDE.md"

@@ -7,16 +7,16 @@ import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { CSS2DObject, CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 
-import { KINDS, type Body, type Kind } from "../sim/solarSystem";
+import { KINDS, type Body, type Kind, type ViewPreset } from "../sim/system";
 import { BodyMesh, auPerPixel } from "./bodies";
 import { glowTexture, rng } from "./textures";
 
-/** Scene units are AU; +z is ecliptic north. */
+/** Scene units are AU, in the system's own frame (its "up" is set by the data). */
 
 const LABEL_MIN_SEPARATION_PX = 26;
 const ORBIT_POINTS = 360;
 const ORBIT_OPACITY: Record<Kind, number> = {
-  star: 0, planet: 0.22, moon: 0.3, dwarf: 0.16, asteroid: 0.13, comet: 0.18, interstellar: 0.3,
+  star: 0.25, planet: 0.22, moon: 0.3, dwarf: 0.16, asteroid: 0.13, comet: 0.18, interstellar: 0.3,
 };
 /** Moon orbits fade in between these on-screen radii [px]; moon labels need the larger one. */
 const MOON_ORBIT_FADE_PX: [number, number] = [6, 30];
@@ -28,10 +28,16 @@ const MOON_LABEL_MIN_PX = 18;
  * ``pxPerOctave``. True distances take over as soon as they are larger.
  */
 const MOON_SPREAD = { gapPx: 7, pxPerOctave: 14, maxOctaves: 4, pxPerExtraOctave: 4 };
-/** Moon systems fade out when their planet is this close to the Sun on screen [px]. */
+/**
+ * Binary stars (two stars that orbit each other) are pushed apart about their
+ * barycenter when zoomed out, so both discs and labels stay visible: on-screen
+ * separation at least ``discs`` x (sum of the two disc radii) + ``gapPx``, and
+ * never below ``minPx``. It scales with (r / a)^``shape`` so periastron and
+ * apastron stay distinguishable. True separations take over once larger.
+ */
+const BINARY_SPREAD = { discs: 2, gapPx: 10, minPx: 28, shape: 0.3 };
+/** Moon systems fade out when their planet is this close to the display origin on screen [px]. */
 const MOON_SYSTEM_FADE_PX: [number, number] = [35, 80];
-
-export type ViewName = "inner" | "outer" | "kuiper" | "top" | "edge";
 
 interface Tween {
   from: THREE.Vector3; // camera offset from target
@@ -40,14 +46,33 @@ interface Tween {
   duration: number;
 }
 
+export interface SceneOptions {
+  /** Camera "up" direction (e.g. ecliptic north, or celestial north for a sky frame). */
+  up: [number, number, number];
+  /** Rough size of the system [AU]: zoom-out limit, far plane and star-field distance. */
+  extentAu: number;
+}
+
 interface Item {
   body: Body;
   mesh: BodyMesh;
+  /** Stars: their light (follows the star) and their glow sprite. */
+  light: THREE.PointLight | null;
+  corona: THREE.Sprite | null;
   label: CSS2DObject;
   /** Closed loop for bound orbits, open line for hyperbolic ones. */
   orbit: THREE.Line | null;
   /** Semi-major axis of the current orbit [AU] (|a| if hyperbolic). */
   orbitA: number;
+  /**
+   * Where the line's vertices are measured from, relative to the orbit's
+   * center: the body's (scaled) position when the orbit was computed. Vertices
+   * stay small near the body, so float32 is precise where the camera looks
+   * (it is ~0.001 AU at 13,000 AU).
+   */
+  orbitAnchor: THREE.Vector3;
+  /** Current display spreading of a binary star about its pair's barycenter (1 = true). */
+  spread: number;
   /** True orbit ellipse relative to the focus (moons only; displayed after spreading). */
   orbitBase: Float32Array | null;
 }
@@ -57,16 +82,16 @@ export class SceneView {
   readonly camera: THREE.PerspectiveCamera;
   readonly controls: OrbitControls;
   private readonly scene = new THREE.Scene();
-  /** Renders only the Sun and blurs it into a glow. */
+  /** Renders only the stars and blurs them into a glow. */
   private readonly bloomComposer: EffectComposer;
   /** Renders the full scene and adds the bloom on top. */
   private readonly finalComposer: EffectComposer;
   private readonly bloom: UnrealBloomPass;
   private readonly labelRenderer: CSS2DRenderer;
-  /** The only objects that glow: the Sun and its corona. Everything else stays crisp. */
+  /** The only objects that glow: stars and their coronas. Everything else stays crisp. */
   private readonly glowing = new Set<THREE.Object3D>();
   private readonly items: Item[] = [];
-  /** Items in label priority order (Sun, planets, dwarfs, moons, ...; heavier first). */
+  /** Items in label priority order (stars, planets, dwarfs, moons, ...; heavier first). */
   private readonly labelOrder: Item[];
   private readonly hiddenKinds = new Set<Kind>();
   private labelsVisible = true;
@@ -74,6 +99,8 @@ export class SceneView {
   private spreadMoons = true;
   /** Semi-major axis of the innermost moon of each planet [AU], keyed by planet index. */
   private readonly innermostMoonA = new Map<number, number>();
+  /** Binary stars: [i, j, relative semi-major axis at the epoch (AU)]. */
+  private readonly binaries: [number, number, number][] = [];
   private sizeScale = 1;
   private tween: Tween | null = null;
   private followBlend = 1;
@@ -85,12 +112,17 @@ export class SceneView {
   onSelect: ((index: number) => void) | null = null;
   private selected: Item | null = null;
   private readonly selectRing: CSS2DObject;
+  private readonly up: THREE.Vector3;
+  /** Position of the display origin (the follow target "-1"). */
+  private readonly originPoint = new THREE.Vector3();
 
-  constructor(container: HTMLElement, bodies: Body[]) {
+  constructor(container: HTMLElement, bodies: Body[], options: SceneOptions) {
+    this.up = new THREE.Vector3(...options.up).normalize();
+    const extent = options.extentAu;
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       powerPreference: "high-performance",
-      // Scales span ~1e-7 AU (zoomed in on a small moon) to 8000 AU (stars).
+      // Scales span ~1e-7 AU (zoomed in on a small moon) to ~1e5 AU (background stars).
       logarithmicDepthBuffer: true,
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -103,15 +135,15 @@ export class SceneView {
     });
     container.appendChild(this.labelRenderer.domElement);
 
-    this.camera = new THREE.PerspectiveCamera(45, 1, 1e-9, 2e4);
-    this.camera.up.set(0, 0, 1); // ecliptic north is up
-    this.camera.position.set(-0.8, -3.2, 2.2);
+    this.camera = new THREE.PerspectiveCamera(45, 1, 1e-9, 20 * extent);
+    this.camera.up.copy(this.up);
+    this.camera.position.copy(this.up).multiplyScalar(3);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.minDistance = 0.05;
-    this.controls.maxDistance = 2500;
+    this.controls.maxDistance = 2.5 * extent;
     this.controls.zoomSpeed = 1.2;
     // Map-style: drag pans; right-drag (or Shift/Ctrl/Cmd + drag) rotates.
     // Touch: one finger pans, two fingers pinch-zoom and rotate.
@@ -121,7 +153,7 @@ export class SceneView {
     this.controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
     this.controls.addEventListener("start", () => (this.tween = null));
 
-    // Selective bloom: a glow pass with only the Sun visible, added over the normal render.
+    // Selective bloom: a glow pass with only the stars visible, added over the normal render.
     this.bloomComposer = new EffectComposer(this.renderer);
     this.bloomComposer.renderToScreen = false;
     this.bloomComposer.addPass(new RenderPass(this.scene, this.camera));
@@ -144,13 +176,21 @@ export class SceneView {
     this.finalComposer.addPass(mix);
     this.finalComposer.addPass(new OutputPass());
 
-    // Sunlight: no falloff with distance so the outer planets stay visible.
-    this.scene.add(new THREE.PointLight(0xffffff, 3.2, 0, 0));
+    // Starlight comes from lights that follow each star (see addBody).
     // Soft fill so night sides read as dim discs rather than black holes.
     this.scene.add(new THREE.AmbientLight(0xc8d4ff, 0.32));
 
-    this.addStars();
+    this.addStars(8 * extent);
     for (const b of bodies) this.addBody(b);
+
+    for (const b of bodies) {
+      const partner = b.around.length === 1 ? bodies[b.around[0]] : null;
+      if (b.kind === "star" && partner?.kind === "star" && partner.index > b.index &&
+          partner.around.length === 1 && partner.around[0] === b.index && b.period > 0) {
+        const a = Math.cbrt(b.mu * (b.period / (2 * Math.PI)) ** 2);
+        this.binaries.push([b.index, partner.index, a]);
+      }
+    }
 
     const rank = (k: Kind) => KINDS.indexOf(k);
     this.labelOrder = [...this.items].sort(
@@ -255,7 +295,7 @@ export class SceneView {
 
   // ---------------------------------------------------------------- setup
 
-  private addStars(): void {
+  private addStars(radius: number): void {
     const random = rng(20000101);
     const layer = (count: number, size: number, brightness: number) => {
       const pos = new Float32Array(3 * count);
@@ -269,7 +309,7 @@ export class SceneView {
         const zc = u * band;
         const phi = random() * 2 * Math.PI;
         const s = Math.sqrt(1 - zc * zc);
-        const r = 8000;
+        const r = radius;
         // Tilt the band ~60 degrees to the ecliptic, roughly like the Milky Way.
         const x = s * Math.cos(phi), y = s * Math.sin(phi), z = zc;
         const tilt = 1.05;
@@ -295,15 +335,23 @@ export class SceneView {
   }
 
   private addBody(body: Body): void {
-    const mesh = new BodyMesh(body);
+    const mesh = new BodyMesh(body, this.up);
     this.scene.add(mesh.group);
 
+    let light: THREE.PointLight | null = null;
+    let corona: THREE.Sprite | null = null;
     if (body.kind === "star") {
-      const corona = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: glowTexture(256, 0.08, 2.0), color: 0xff9d3c, transparent: true, opacity: 0.3,
+      // No falloff with distance (outer planets stay visible); optionally a range,
+      // so in a multiple system each star lights only its own neighbourhood.
+      light = new THREE.PointLight(0xffffff, 3.2, body.lightRange, 0);
+      this.scene.add(light);
+      corona = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTexture(256, 0.08, 2.0),
+        color: body.name === "Sun" ? 0xff9d3c : body.color,
+        transparent: true, opacity: 0.3,
         blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: false,
       }));
-      corona.scale.setScalar(0.12);
+      corona.scale.setScalar(0.12 * mesh.minPx / 15);
       this.scene.add(corona);
       this.glowing.add(corona);
       this.glowing.add(mesh.group);
@@ -318,7 +366,7 @@ export class SceneView {
     mesh.group.add(label);
 
     let orbit: THREE.Line | null = null;
-    if (body.kind !== "star") {
+    if (body.orbitCenter.length) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3 * ORBIT_POINTS), 3));
       const Kind = body.kind === "interstellar" ? THREE.Line : THREE.LineLoop;
@@ -328,8 +376,11 @@ export class SceneView {
       orbit.frustumCulled = false;
       this.scene.add(orbit);
     }
-    this.items.push({ body, mesh, label, orbit, orbitA: 0, orbitBase: null });
-    if (body.kind === "moon") {
+    this.items.push({
+      body, mesh, light, corona, label, orbit, orbitA: 0, orbitAnchor: new THREE.Vector3(),
+      spread: 1, orbitBase: null,
+    });
+    if (body.satellite) {
       const a = Math.cbrt(body.mu * (body.period / (2 * Math.PI)) ** 2);
       this.innermostMoonA.set(body.focus, Math.min(a, this.innermostMoonA.get(body.focus) ?? a));
     }
@@ -338,45 +389,78 @@ export class SceneView {
   // -------------------------------------------------------------- updates
 
   /**
-   * Body positions (heliocentric AU, index = body index) -> display positions.
-   * Vertical exaggeration applies to heliocentric z; moons keep their true
+   * Body positions (AU from the display origin, index = body index) -> display
+   * positions. Vertical exaggeration applies to z; moons keep their true
    * direction from their (exaggerated) planet, with distances spread out when
    * zoomed out (see MOON_SPREAD).
    */
   setPositions(positions: ArrayLike<number>[], zScale: number): void {
+    // Hosts first (true positions, then binaries spread), then satellites around them.
+    for (const it of this.items) {
+      if (it.body.satellite) continue;
+      const p = positions[it.body.index];
+      it.mesh.group.position.set(p[0], p[1], p[2] * zScale);
+      it.spread = 1;
+    }
+    if (this.spreadMoons) for (const pair of this.binaries) this.spreadBinary(...pair);
     for (const it of this.items) {
       const p = positions[it.body.index];
       const f = it.body.focus;
-      if (it.body.kind === "moon") {
+      if (it.body.satellite) {
         const host = this.items[f].mesh.group.position;
         const q = positions[f];
         const dx = p[0] - q[0], dy = p[1] - q[1], dz = p[2] - q[2];
         const pxPerAu = 1 / auPerPixel(this.camera, host, window.innerHeight);
         const k = this.moonScale(f, Math.hypot(dx, dy, dz), pxPerAu);
         it.mesh.group.position.set(host.x + k * dx, host.y + k * dy, host.z + k * dz);
-      } else {
-        it.mesh.group.position.set(p[0], p[1], p[2] * zScale);
       }
+      it.light?.position.copy(it.mesh.group.position);
+      it.corona?.position.copy(it.mesh.group.position);
     }
   }
 
-  /** Orbit (ellipse, or open hyperbola) of body ``i`` as a flat xyz array relative to its focus. */
-  setOrbit(i: number, points: Float32Array, a: number, zScale: number): void {
+  /**
+   * Orbit (ellipse, or open hyperbola) of body ``i`` as a flat xyz array
+   * relative to what it orbits; drawn scaled by the body's ``orbitScale``
+   * about its ``orbitCenter`` (see Body). ``at``: the body's current position
+   * on it (same frame), which becomes the line's local origin.
+   */
+  setOrbit(i: number, points: ArrayLike<number>, a: number, zScale: number, at: ArrayLike<number>): void {
     const it = this.items[i];
     if (!it.orbit) return;
     const attr = it.orbit.geometry.getAttribute("position") as THREE.BufferAttribute;
     const arr = attr.array as Float32Array;
     it.orbitA = a;
-    if (it.body.kind === "moon") {
+    if (it.body.satellite) {
       it.orbitBase = Float32Array.from(points); // spread and written every frame
       return;
     }
+    const s = it.body.orbitScale;
+    it.orbitAnchor.set(at[0] * s, at[1] * s, at[2] * s * zScale);
     for (let k = 0; k < points.length; k += 3) {
-      arr[k] = points[k];
-      arr[k + 1] = points[k + 1];
-      arr[k + 2] = points[k + 2] * zScale;
+      arr[k] = (points[k] - at[0]) * s;
+      arr[k + 1] = (points[k + 1] - at[1]) * s;
+      arr[k + 2] = (points[k + 2] - at[2]) * s * zScale;
     }
     attr.needsUpdate = true;
+  }
+
+  /** Push binary stars i and j apart about their barycenter if they'd overlap on screen. */
+  private spreadBinary(i: number, j: number, a: number): void {
+    const pi = this.items[i].mesh.group.position, pj = this.items[j].mesh.group.position;
+    const wi = this.items[i].body.gm, wj = this.items[j].body.gm;
+    const center = pi.clone().multiplyScalar(wi).addScaledVector(pj, wj).divideScalar(wi + wj);
+    const r = pi.distanceTo(pj);
+    if (r <= 0) return;
+    const truePx = r / auPerPixel(this.camera, center, window.innerHeight);
+    const { discs, gapPx, minPx, shape } = BINARY_SPREAD;
+    const discPx = this.items[i].mesh.pixelRadius + this.items[j].mesh.pixelRadius;
+    const wantPx = Math.max(minPx, discs * discPx + gapPx) * (r / a) ** shape;
+    const k = Math.max(1, wantPx / truePx);
+    if (k === 1) return;
+    for (const p of [pi, pj]) p.sub(center).multiplyScalar(k).add(center);
+    this.items[i].spread = k;
+    this.items[j].spread = k;
   }
 
   /** Display scale factor for a moon at true distance ``r`` [AU] from planet ``host``. */
@@ -396,17 +480,30 @@ export class SceneView {
     this.spreadMoons = v;
   }
 
+  /** Displayed position of body ``i``; -1 is the display origin. */
   bodyPosition(i: number): THREE.Vector3 {
-    return this.items[i].mesh.group.position;
+    return i < 0 ? this.originPoint : this.items[i].mesh.group.position;
+  }
+
+  /** GM-weighted center of the displayed positions of ``indices``. */
+  private centerOf(indices: number[], out: THREE.Vector3): THREE.Vector3 {
+    out.set(0, 0, 0);
+    let total = 0;
+    for (const j of indices) total += this.items[j].body.gm;
+    for (const j of indices) {
+      const w = total > 0 ? this.items[j].body.gm / total : 1 / indices.length;
+      out.addScaledVector(this.items[j].mesh.group.position, w);
+    }
+    return out;
   }
 
   setPlanetSize(scale: number): void {
     this.sizeScale = scale;
   }
 
-  /** Allow zooming in to just above the true surface of the followed body. */
+  /** Allow zooming in to just above the true surface of the followed body (-1: the origin). */
   setFocusBody(index: number): void {
-    this.controls.minDistance = this.items[index].mesh.radiusAu * 1.6;
+    this.controls.minDistance = index < 0 ? 0.01 : this.items[index].mesh.radiusAu * 1.6;
   }
 
   setGlow(strength: number): void {
@@ -439,21 +536,23 @@ export class SceneView {
       }
       mesh.updateScale(this.camera, h, this.sizeScale);
       let systemFade = 1;
-      if (body.kind === "moon") {
+      if (body.satellite) {
         const host = this.items[body.focus].mesh.group.position;
         mesh.faceToward(host);
         if (this.spreadMoons) {
-          // Hide spread-out moon systems when the planet itself is crowded near the Sun.
+          // Hide spread-out moon systems when the planet itself is crowded near the origin.
           const helioPx = host.length() / auPerPixel(this.camera, host, h);
           systemFade = THREE.MathUtils.smoothstep(helioPx, ...MOON_SYSTEM_FADE_PX);
           mesh.group.visible = systemFade > 0.05;
         }
       }
       if (orbit) {
-        const focus = body.focus > 0 ? this.items[body.focus].mesh.group.position : null;
-        if (focus) orbit.position.copy(focus);
+        // Binary stars: the orbit is spread with the stars (same barycenter, same factor).
+        this.centerOf(body.orbitCenter, orbit.position).addScaledVector(it.orbitAnchor, it.spread);
+        orbit.scale.setScalar(it.spread);
+        const focus = body.focus >= 0 ? this.items[body.focus].mesh.group.position : null;
         let opacity = ORBIT_OPACITY[body.kind];
-        if (body.kind === "moon" && focus) {
+        if (body.satellite && focus) {
           const pxPerAu = 1 / auPerPixel(this.camera, focus, h);
           if (this.spreadMoons) {
             opacity *= systemFade;
@@ -492,7 +591,7 @@ export class SceneView {
     for (const it of this.labelOrder) {
       const { label, body, mesh } = it;
       let show = this.labelsVisible && !this.hiddenKinds.has(body.kind);
-      if (show && body.kind === "moon") {
+      if (show && body.satellite) {
         // Only label moons once their orbit is clearly separated from the planet.
         const focus = this.items[body.focus].mesh.group.position;
         show = it.orbitA / auPerPixel(this.camera, focus, window.innerHeight) > MOON_LABEL_MIN_PX;
@@ -513,24 +612,20 @@ export class SceneView {
 
   // --------------------------------------------------------------- camera
 
-  /** Smoothly move the camera to a preset, keeping the current target. */
-  setView(view: ViewName): void {
+  /**
+   * Move the camera to a preset direction (and distance, if given) from the
+   * current target: smoothly, or at once with ``instant``.
+   */
+  setView(view: ViewPreset, instant = false): void {
     const offset = this.camera.position.clone().sub(this.controls.target);
-    const dist = offset.length();
-    const sph = (r: number, elevDeg: number, azDeg: number) => {
-      const el = THREE.MathUtils.degToRad(elevDeg);
-      const az = THREE.MathUtils.degToRad(azDeg);
-      return new THREE.Vector3(r * Math.cos(el) * Math.cos(az), r * Math.cos(el) * Math.sin(az),
-        r * Math.sin(el));
-    };
-    const to = {
-      inner: sph(4.2, 34, -105),
-      outer: sph(78, 38, -105),
-      kuiper: sph(230, 32, -105),
-      top: sph(dist, 89.5, -90),
-      edge: sph(dist, 1.5, -90),
-    }[view];
-    this.tween = { from: offset, to, start: performance.now(), duration: 1100 };
+    const to = new THREE.Vector3(...view.direction).normalize()
+      .multiplyScalar(view.distance ?? offset.length());
+    if (instant) {
+      this.camera.position.copy(this.controls.target).add(to);
+      this.tween = null;
+    } else {
+      this.tween = { from: offset, to, start: performance.now(), duration: 1100 };
+    }
   }
 
   /** Start following a new target; the camera eases onto it (centering it). */
@@ -584,7 +679,7 @@ export class SceneView {
       }
     }
 
-    // Bloom pass with everything except the Sun hidden (lights stay on).
+    // Bloom pass with everything except the stars hidden (lights stay on).
     const children = this.scene.children;
     const shown = children.map((o) => o.visible);
     children.forEach((o) => {

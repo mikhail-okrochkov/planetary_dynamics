@@ -7,35 +7,42 @@ const here = new URL(".", import.meta.url);
 const readJson = (rel: string) => JSON.parse(readFileSync(new URL(rel, here), "utf8"));
 
 interface Data {
+  name: string;
   cLight: number;
-  integrator: { dt: number; stepsPerMoonOrbit: number };
-  bodies: { name: string; gm: number; r0: number[]; v0: number[] }[];
+  integrator: { dt: number; stepsPerInnerOrbit: number };
+  bodies: { name: string; gm: number }[];
   groups: MoonGroup[];
+  snapshots: { r: number[][]; v: number[][] }[];
 }
 
-function fullSystem(): { sim: MultirateNBody; data: Data } {
-  const data: Data = readJson("../../public/data/solar_system.json");
+const SYSTEMS = (readJson("../../public/data/systems.json") as { id: string }[]).map((s) => s.id);
+
+function load(id: string): { sim: MultirateNBody; data: Data } {
+  const data: Data = readJson(`../../public/data/systems/${id}.json`);
   const sim = new MultirateNBody(
     data.bodies.map((b) => b.gm),
-    data.bodies.flatMap((b) => b.r0),
-    data.bodies.flatMap((b) => b.v0),
+    data.snapshots[0].r.flat(),
+    data.snapshots[0].v.flat(),
     data.groups,
-    data.integrator.stepsPerMoonOrbit,
+    data.integrator.stepsPerInnerOrbit,
     data.cLight,
   );
   sim.toBarycentric();
   return { sim, data };
 }
 
-describe("full solar system vs Python reference", () => {
-  const ref = readJson("./__fixtures__/nbody_reference.json") as {
+describe.each(SYSTEMS)("%s vs Python reference", (id) => {
+  const ref = readJson(`./__fixtures__/${id}_reference.json`) as {
     dt: number;
+    method: string;
+    /** Allowed TS-Python difference (set by the exporter; round-off grows with distance). */
+    toleranceKm: number;
     energy: number[];
     checkpoints: { t: number; pos: number[][] }[];
   };
 
-  it("matches the Python multirate + J2 + GR integrator for every body", () => {
-    const { sim, data } = fullSystem();
+  it("matches the Python integrator for every body", () => {
+    const { sim, data } = load(id);
     let steps = 0;
     for (const cp of ref.checkpoints) {
       for (; steps < Math.round(cp.t / ref.dt); steps++) sim.step(ref.dt);
@@ -43,26 +50,33 @@ describe("full solar system vs Python reference", () => {
         const got = sim.relativePosition(i, 0);
         const errKm = Math.hypot(got[0] - expected[0], got[1] - expected[1], got[2] - expected[2]) *
           149597870.7;
-        expect(errKm, `${data.bodies[i].name} at t=${cp.t} d`).toBeLessThan(0.01);
+        expect(errKm, `${data.bodies[i].name} at t=${cp.t} d (${ref.method})`).toBeLessThan(ref.toleranceKm);
       });
     }
   });
 
   it("conserves energy like the Python run", () => {
-    const { sim } = fullSystem();
+    const { sim } = load(id);
     const e0 = sim.energy();
     expect(e0 / ref.energy[0] - 1).toBeCloseTo(0, 12);
-    for (let k = 0; k < Math.round(20 / ref.dt); k++) sim.step(ref.dt);
-    expect(Math.abs(sim.energy() / e0 - 1)).toBeLessThan(1e-10);
+    const last = ref.checkpoints[ref.checkpoints.length - 1].t;
+    for (let k = 0; k < Math.round(last / ref.dt); k++) sim.step(ref.dt);
+    // Same (bounded, step-size dependent) energy error as Python, not merely small.
+    const pyDrift = ref.energy[ref.energy.length - 1] / ref.energy[0] - 1;
+    const drift = sim.energy() / e0 - 1;
+    expect(Math.abs(drift)).toBeLessThan(1e-8);
+    expect(Math.abs(drift - pyDrift)).toBeLessThan(1e-12);
   });
 
   it("is time-reversible", () => {
-    const { sim } = fullSystem();
+    const { sim, data } = load(id);
     const start = Array.from(sim.pos);
-    for (let k = 0; k < 40; k++) sim.step(0.0625);
-    for (let k = 0; k < 40; k++) sim.step(-0.0625);
-    // Round-off only (~3 cm after 80 steps); an irreversible scheme would be off by km.
-    sim.pos.forEach((x, k) => expect(Math.abs(x - start[k])).toBeLessThan(1e-11));
+    const h = data.integrator.dt;
+    for (let k = 0; k < 40; k++) sim.step(h);
+    for (let k = 0; k < 40; k++) sim.step(-h);
+    // Round-off only (centimetres); an irreversible scheme would be off by km.
+    const scale = Math.max(...start.map(Math.abs));
+    sim.pos.forEach((x, k) => expect(Math.abs(x - start[k])).toBeLessThan(1e-14 * scale + 1e-11));
   });
 });
 

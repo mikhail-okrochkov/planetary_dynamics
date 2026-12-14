@@ -1,0 +1,22 @@
+[
+ {
+  "id": "solar_system",
+  "name": "Solar System",
+  "order": 0
+ },
+ {
+  "id": "alpha_centauri",
+  "name": "Alpha Centauri",
+  "order": 1
+ },
+ {
+  "id": "sirius",
+  "name": "Sirius",
+  "order": 2
+ },
+ {
+  "id": "trappist1",
+  "name": "TRAPPIST-1",
+  "order": 3
+ }
+]

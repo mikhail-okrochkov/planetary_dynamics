@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { Body, Kind } from "../sim/solarSystem";
+import type { Body, Kind } from "../sim/system";
 
 /**
  * Sun-lit spheres for every body: textured where a real map exists (Sun,
@@ -14,7 +14,7 @@ import type { Body, Kind } from "../sim/solarSystem";
  */
 
 const KM_PER_AU = 149597870.7;
-const OBLIQUITY_J2000 = THREE.MathUtils.degToRad(84381.448 / 3600);
+const R_SUN_KM = 695700; // IAU nominal solar radius
 
 const TEXTURES: Record<string, string> = {
   Sun: "sun.jpg", Mercury: "mercury.jpg", Venus: "venus.jpg", Earth: "earth.jpg",
@@ -35,16 +35,27 @@ const MIN_PX_BY_KIND: Record<Kind, number> = {
   star: 15, planet: 6, moon: 2.5, dwarf: 3.5, asteroid: 2.5, comet: 3, interstellar: 3,
 };
 
-/** Unit vector of a pole given in equatorial RA/Dec, expressed in ecliptic J2000 coordinates. */
-export function poleVector(raDeg: number, decDeg: number): THREE.Vector3 {
-  const ra = THREE.MathUtils.degToRad(raDeg);
-  const dec = THREE.MathUtils.degToRad(decDeg);
-  const x = Math.cos(dec) * Math.cos(ra);
-  const y = Math.cos(dec) * Math.sin(ra);
-  const z = Math.sin(dec);
-  const c = Math.cos(OBLIQUITY_J2000);
-  const s = Math.sin(OBLIQUITY_J2000);
-  return new THREE.Vector3(x, y * c + z * s, -y * s + z * c).normalize();
+/** Size relative to the Sun used for star display, sqrt(R / R_sun), within limits. */
+function starScale(radiusKm: number): number {
+  return THREE.MathUtils.clamp(Math.sqrt(radiusKm / R_SUN_KM), 0.35, 1.15);
+}
+
+/** Minimum on-screen radius of a star: the Sun's 15 px, scaled gently with its radius. */
+function starMinPx(radiusKm: number): number {
+  return Math.max(6, 15 * starScale(radiusKm));
+}
+
+/**
+ * Display colour of an untextured star. Brightness above 1 drives the bloom;
+ * it is set so a Sun-sized star glows like the textured Sun (whose material
+ * colour (1.9, 1.55, 1.15) times its mean texel (0.95, 0.53, 0.16) has
+ * luminance ~1.0), scaled by starScale: a red dwarf glows far less. A display
+ * choice, not photometry.
+ */
+function starColor(hex: string, radiusKm: number): THREE.Color {
+  const c = new THREE.Color(hex);
+  const luminance = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  return c.multiplyScalar(starScale(radiusKm) / luminance);
 }
 
 const sphereGeometry = new THREE.SphereGeometry(1, 64, 40);
@@ -86,15 +97,19 @@ export class BodyMesh {
   private readonly spin = new THREE.Group();
   private readonly mesh: THREE.Mesh;
 
-  constructor(body: Body) {
+  /** ``up``: spin axis to use when the body's pole is unknown. */
+  constructor(body: Body, up: THREE.Vector3) {
     this.radiusAu = body.radiusKm / KM_PER_AU;
-    this.minPx = MIN_PX[body.name] ?? MIN_PX_BY_KIND[body.kind];
+    this.minPx = MIN_PX[body.name] ??
+      (body.kind === "star" ? starMinPx(body.radiusKm) : MIN_PX_BY_KIND[body.kind]);
 
     const texture = TEXTURES[body.name];
     const material = body.kind === "star"
       ? new THREE.MeshBasicMaterial({
         map: texture ? loadTexture(texture) : null,
-        color: new THREE.Color(1.9, 1.55, 1.15), // > 1 so the Sun drives the bloom
+        // > 1 so stars drive the bloom; the Sun's texture carries its own colour.
+        color: texture ? new THREE.Color(1.9, 1.55, 1.15)
+          : starColor(body.color, body.radiusKm),
       })
       : new THREE.MeshLambertMaterial({
         map: texture ? loadTexture(texture) : null,
@@ -102,8 +117,8 @@ export class BodyMesh {
       });
     this.mesh = new THREE.Mesh(sphereGeometry, material);
 
-    // Sphere poles are along +Y: rotate +Y onto the true spin axis (ecliptic north if unknown).
-    const pole = body.pole ? poleVector(body.pole[0], body.pole[1]) : new THREE.Vector3(0, 0, 1);
+    // Sphere poles are along +Y: rotate +Y onto the true spin axis (the scene's up if unknown).
+    const pole = body.poleVector ? new THREE.Vector3(...body.poleVector).normalize() : up.clone();
     this.spin.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), pole);
     this.spin.add(this.mesh);
     const ring = RINGS[body.name];

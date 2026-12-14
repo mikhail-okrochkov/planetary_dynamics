@@ -39,16 +39,36 @@ export function osculatingEllipse(r: ArrayLike<number>, v: ArrayLike<number>, mu
   return { a, e, p, q, period: 2 * Math.PI * Math.sqrt(a ** 3 / mu) };
 }
 
-/** Points along an ellipse (relative to the focus), flat xyz array of length 3 * n. */
-export function ellipsePoints(el: Ellipse, n: number, out = new Float32Array(3 * n)) {
+/** Eccentric anomaly [rad] of position ``r`` (relative to the focus) on the ellipse. */
+export function eccentricAnomaly(el: Ellipse, r: ArrayLike<number>): number {
+  const x = r[0] * el.p[0] + r[1] * el.p[1] + r[2] * el.p[2];
+  const y = r[0] * el.q[0] + r[1] * el.q[1] + r[2] * el.q[2];
+  return Math.atan2(y / Math.sqrt(1 - el.e * el.e), x + el.a * el.e);
+}
+
+/**
+ * Points along an ellipse (relative to the focus), flat xyz array of length 3 * n.
+ *
+ * Uniform in eccentric anomaly by default. With ``around`` (an eccentric
+ * anomaly, e.g. the body's own), point n/2 lies exactly there and the spacing
+ * grows away from it (E = around + π u³, u uniform in [-1, 1)): the drawn
+ * line runs through the body with fine detail around it, where the camera
+ * usually is. A 360-point loop around Proxima's 8,700 AU orbit would
+ * otherwise have 150 AU chords that miss the star by up to 0.3 AU.
+ */
+export function ellipsePoints<T extends Float32Array | Float64Array = Float32Array>(
+  el: Ellipse, n: number, out?: T, around: number | null = null,
+): T {
+  const pts = out ?? (new Float32Array(3 * n) as T);
   const b = el.a * Math.sqrt(1 - el.e * el.e);
   for (let k = 0; k < n; k++) {
-    const E = (2 * Math.PI * k) / n;
+    const u = (2 * k) / n - 1;
+    const E = around === null ? (2 * Math.PI * k) / n : around + Math.PI * u ** 3;
     const x = el.a * (Math.cos(E) - el.e);
     const y = b * Math.sin(E);
-    for (let c = 0; c < 3; c++) out[3 * k + c] = x * el.p[c] + y * el.q[c];
+    for (let c = 0; c < 3; c++) pts[3 * k + c] = x * el.p[c] + y * el.q[c];
   }
-  return out;
+  return pts;
 }
 
 /**
